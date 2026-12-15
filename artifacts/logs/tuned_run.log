@@ -1,0 +1,24 @@
+02:52:29 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+02:52:29 | INFO | Datos: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+02:52:29 | INFO | Pesos de clase: [0.5623272061347961, 4.511089324951172]
+Downloading: "https://download.pytorch.org/models/efficientnet_b0_rwightman-7f5810bc.pth" to C:\Users\tefhy/.cache\torch\hub\checkpoints\efficientnet_b0_rwightman-7f5810bc.pth
+  0%|          | 0.00/20.5M [00:00<?, ?B/s]  1%|          | 128k/20.5M [00:00<00:21, 994kB/s]  2%|2         | 512k/20.5M [00:00<00:09, 2.30MB/s]  4%|4         | 896k/20.5M [00:00<00:07, 2.78MB/s]  6%|6         | 1.25M/20.5M [00:00<00:07, 2.64MB/s] 11%|#1        | 2.25M/20.5M [00:00<00:03, 4.82MB/s] 17%|#6        | 3.38M/20.5M [00:00<00:02, 6.81MB/s] 22%|##2       | 4.50M/20.5M [00:00<00:02, 8.21MB/s] 28%|##7       | 5.62M/20.5M [00:00<00:01, 9.24MB/s] 33%|###3      | 6.75M/20.5M [00:01<00:01, 9.92MB/s] 39%|###8      | 7.88M/20.5M [00:01<00:01, 10.5MB/s] 44%|####4     | 9.00M/20.5M [00:01<00:01, 10.8MB/s] 50%|####9     | 10.1M/20.5M [00:01<00:00, 11.1MB/s] 55%|#####5    | 11.2M/20.5M [00:01<00:00, 11.3MB/s] 61%|######    | 12.4M/20.5M [00:01<00:00, 11.4MB/s] 66%|######6   | 13.5M/20.5M [00:01<00:00, 7.95MB/s] 72%|#######1  | 14.6M/20.5M [00:01<00:00, 8.80MB/s] 78%|#######7  | 15.9M/20.5M [00:02<00:00, 9.59MB/s] 83%|########3 | 17.0M/20.5M [00:02<00:00, 10.1MB/s] 89%|########9 | 18.2M/20.5M [00:02<00:00, 10.6MB/s] 95%|#########4| 19.4M/20.5M [00:02<00:00, 10.8MB/s]100%|##########| 20.5M/20.5M [00:02<00:00, 8.86MB/s]
+02:52:32 | INFO | Modelo efficientnet_b0 | parámetros: {'total': 4335998, 'trainable': 4335998, 'frozen': 0}
+02:52:33 | INFO | [tuned] entrenando 30 épocas | AMP=True | 216 batches/época
+02:54:15 | INFO | [tuned] época 01 | loss 0.3912 | val_loss 0.3334 | val_acc 0.9691 | val_f1_pos 0.8760 | val_pr_auc 0.9849 | 163 img/s
+02:55:20 | INFO | [tuned] época 02 | loss 0.3430 | val_loss 0.3287 | val_acc 0.9718 | val_f1_pos 0.8852 | val_pr_auc 0.9891 | 319 img/s
+02:56:20 | INFO | [tuned] época 03 | loss 0.3339 | val_loss 0.3241 | val_acc 0.9822 | val_f1_pos 0.9235 | val_pr_auc 0.9888 | 310 img/s
+02:57:16 | INFO | [tuned] época 04 | loss 0.3293 | val_loss 0.3263 | val_acc 0.9712 | val_f1_pos 0.8822 | val_pr_auc 0.9896 | 332 img/s
+02:58:18 | INFO | [tuned] época 05 | loss 0.3270 | val_loss 0.3249 | val_acc 0.9836 | val_f1_pos 0.9289 | val_pr_auc 0.9721 | 329 img/s
+02:59:17 | INFO | [tuned] época 06 | loss 0.3200 | val_loss 0.3264 | val_acc 0.9903 | val_f1_pos 0.9561 | val_pr_auc 0.9898 | 326 img/s
+03:00:18 | INFO | [tuned] época 07 | loss 0.3271 | val_loss 0.3251 | val_acc 0.9762 | val_f1_pos 0.9007 | val_pr_auc 0.9883 | 325 img/s
+03:01:18 | INFO | [tuned] época 08 | loss 0.3200 | val_loss 0.3201 | val_acc 0.9789 | val_f1_pos 0.9119 | val_pr_auc 0.9889 | 325 img/s
+03:02:18 | INFO | [tuned] época 09 | loss 0.3174 | val_loss 0.3271 | val_acc 0.9876 | val_f1_pos 0.9447 | val_pr_auc 0.9856 | 326 img/s
+03:03:19 | INFO | [tuned] época 10 | loss 0.3182 | val_loss 0.3236 | val_acc 0.9869 | val_f1_pos 0.9422 | val_pr_auc 0.9885 | 325 img/s
+03:04:19 | INFO | [tuned] época 11 | loss 0.3149 | val_loss 0.3246 | val_acc 0.9765 | val_f1_pos 0.9022 | val_pr_auc 0.9893 | 328 img/s
+03:05:20 | INFO | [tuned] época 12 | loss 0.3094 | val_loss 0.3208 | val_acc 0.9873 | val_f1_pos 0.9440 | val_pr_auc 0.9908 | 324 img/s
+03:05:20 | INFO | [tuned] parada temprana en la época 12 (mejor: 6, val_f1_pos=0.9561)
+03:05:20 | INFO | [tuned] terminado en 767 s. Checkpoint: tuned_best.pt (16.83 MB)
+03:05:38 | INFO | Umbral elegido en validación: 0.8670 (F1 pos 0.9598, frente a 0.9561 con 0.5)
+03:05:59 | INFO | TEST con umbral 0.867 -> acc 0.9912 | F1 pos 0.9604 | F1 macro 0.9777 | PR-AUC 0.9938
+03:05:59 | INFO | Resultados guardados. Predicciones de test en C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\artifacts\logs\tuned_test_predictions.csv

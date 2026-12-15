@@ -1,0 +1,25 @@
+motor,batch_size,repeticion,latencia_ms
+FP32,1,0,18.959
+INT8 dinámico,1,0,280.994
+INT8 estático,1,0,14.2
+FP32,1,1,18.148
+INT8 dinámico,1,1,269.256
+INT8 estático,1,1,11.268
+FP32,1,2,13.677
+INT8 dinámico,1,2,277.477
+INT8 estático,1,2,10.891
+FP32,1,3,14.281
+INT8 dinámico,1,3,280.891
+INT8 estático,1,3,11.421
+FP32,1,4,14.475
+INT8 dinámico,1,4,273.163
+INT8 estático,1,4,11.509
+FP32,1,5,12.803
+INT8 dinámico,1,5,280.393
+INT8 estático,1,5,14.261
+FP32,1,6,17.092
+INT8 dinámico,1,6,274.369
+INT8 estático,1,6,14.425
+FP32,1,7,17.254
+INT8 dinámico,1,7,281.936
+INT8 estático,1,7,10.538

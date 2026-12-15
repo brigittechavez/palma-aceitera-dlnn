@@ -1,0 +1,306 @@
+{
+  "experiment": "tuned",
+  "hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "cpu": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+  "threads": 4,
+  "threshold_fp32": 0.8697112224448893,
+  "calibration": {
+    "n_samples": 300,
+    "batch_size": 8,
+    "n_batches": 38,
+    "class_distribution": {
+      "0": 267,
+      "1": 33
+    },
+    "split_used": "train"
+  },
+  "reduce_range": true,
+  "vnni_detected": false,
+  "comparison": [
+    {
+      "modelo": "FP32",
+      "archivo": "palma_tuned.onnx",
+      "tamano_mb": 16.532,
+      "umbral_propio": 0.8627,
+      "accuracy": 0.9912,
+      "f1_pos": 0.9604,
+      "f1_macro": 0.9777,
+      "pr_auc": 0.9938,
+      "f1_pos_umbral_fp32": 0.9604,
+      "accuracy_umbral_fp32": 0.9912,
+      "latencia_b1_ms": 15.836,
+      "latencia_b16_ms": 183.065,
+      "img_por_s_b1": 125.4,
+      "compresion_x": 1.0,
+      "speedup_b1_x": 1.0,
+      "caida_accuracy_pp": 0.0,
+      "caida_f1_pp": 0.0
+    },
+    {
+      "modelo": "INT8 dinámico",
+      "archivo": "tuned_int8_dynamic.onnx",
+      "tamano_mb": 4.473,
+      "umbral_propio": 0.6354,
+      "accuracy": 0.4047,
+      "f1_pos": 0.2083,
+      "f1_macro": 0.3656,
+      "pr_auc": 0.1594,
+      "f1_pos_umbral_fp32": 0.2175,
+      "accuracy_umbral_fp32": 0.7158,
+      "latencia_b1_ms": 277.31,
+      "latencia_b16_ms": 3550.659,
+      "img_por_s_b1": 4.5,
+      "compresion_x": 3.7,
+      "speedup_b1_x": 0.06,
+      "caida_accuracy_pp": 58.65,
+      "caida_f1_pp": 75.21
+    },
+    {
+      "modelo": "INT8 estático",
+      "archivo": "tuned_int8_static.onnx",
+      "tamano_mb": 4.981,
+      "umbral_propio": 0.8374,
+      "accuracy": 0.9703,
+      "f1_pos": 0.8528,
+      "f1_macro": 0.9182,
+      "pr_auc": 0.8954,
+      "f1_pos_umbral_fp32": 0.848,
+      "accuracy_umbral_fp32": 0.9696,
+      "latencia_b1_ms": 12.314,
+      "latencia_b16_ms": 121.284,
+      "img_por_s_b1": 112.8,
+      "compresion_x": 3.32,
+      "speedup_b1_x": 1.29,
+      "caida_accuracy_pp": 2.09,
+      "caida_f1_pp": 10.76
+    }
+  ],
+  "details": {
+    "FP32": {
+      "metrics_own_threshold": {
+        "threshold": 0.8626943887775548,
+        "accuracy": 0.9912251096861289,
+        "f1_pos": 0.9603658536585366,
+        "f1_neg": 0.9950664136622391,
+        "f1_macro": 0.9777161336603879,
+        "precision_pos": 0.9662576687116564,
+        "recall_pos": 0.9545454545454546,
+        "tn": 2622,
+        "fp": 11,
+        "fn": 15,
+        "tp": 315,
+        "roc_auc": 0.9990044769763722,
+        "pr_auc": 0.9937740019030169
+      },
+      "metrics_fp32_threshold": {
+        "threshold": 0.8697112224448893,
+        "accuracy": 0.9912251096861289,
+        "f1_pos": 0.9603658536585366,
+        "f1_neg": 0.9950664136622391,
+        "f1_macro": 0.9777161336603879,
+        "precision_pos": 0.9662576687116564,
+        "recall_pos": 0.9545454545454546,
+        "tn": 2622,
+        "fp": 11,
+        "fn": 15,
+        "tp": 315,
+        "roc_auc": 0.9990044769763722,
+        "pr_auc": 0.9937740019030169
+      },
+      "own_threshold": 0.8626943887775548,
+      "latency": {
+        "b1": {
+          "mean_ms": 7.977,
+          "p95_ms": 10.715,
+          "images_per_sec": 125.4
+        },
+        "b16": {
+          "mean_ms": 183.065,
+          "p95_ms": 202.485,
+          "images_per_sec": 87.4
+        }
+      },
+      "ops": {
+        "total_nodes": 242,
+        "op_counts": {
+          "Conv": 81,
+          "Sigmoid": 66,
+          "Mul": 66,
+          "GlobalAveragePool": 17,
+          "Add": 9,
+          "Gemm": 2,
+          "Flatten": 1
+        },
+        "quantization_related_ops": {},
+        "quantized_op_types": []
+      },
+      "config": {
+        "weight": "FP32",
+        "activation": "FP32"
+      },
+      "size_mb": 16.532
+    },
+    "INT8 dinámico": {
+      "metrics_own_threshold": {
+        "threshold": 0.6353673346693386,
+        "accuracy": 0.4046574417819777,
+        "f1_pos": 0.20825852782764814,
+        "f1_neg": 0.5229853975121688,
+        "f1_macro": 0.36562196266990843,
+        "precision_pos": 0.12223393045310854,
+        "recall_pos": 0.703030303030303,
+        "tn": 967,
+        "fp": 1666,
+        "fn": 98,
+        "tp": 232,
+        "roc_auc": 0.568524209048326,
+        "pr_auc": 0.1594115536701553
+      },
+      "metrics_fp32_threshold": {
+        "threshold": 0.8697112224448893,
+        "accuracy": 0.7158285521430983,
+        "f1_pos": 0.21747211895910784,
+        "f1_neg": 0.8263917525773197,
+        "f1_macro": 0.5219319357682137,
+        "precision_pos": 0.15683646112600536,
+        "recall_pos": 0.35454545454545455,
+        "tn": 2004,
+        "fp": 629,
+        "fn": 213,
+        "tp": 117,
+        "roc_auc": 0.568524209048326,
+        "pr_auc": 0.1594115536701553
+      },
+      "own_threshold": 0.6353673346693386,
+      "latency": {
+        "b1": {
+          "mean_ms": 222.966,
+          "p95_ms": 233.041,
+          "images_per_sec": 4.5
+        },
+        "b16": {
+          "mean_ms": 3550.659,
+          "p95_ms": 3712.181,
+          "images_per_sec": 4.5
+        }
+      },
+      "ops": {
+        "total_nodes": 738,
+        "op_counts": {
+          "Mul": 232,
+          "Add": 92,
+          "DynamicQuantizeLinear": 83,
+          "Cast": 83,
+          "Reshape": 81,
+          "ConvInteger": 81,
+          "Sigmoid": 66,
+          "GlobalAveragePool": 17,
+          "MatMulInteger": 2,
+          "Flatten": 1
+        },
+        "quantization_related_ops": {
+          "DynamicQuantizeLinear": 83,
+          "ConvInteger": 81,
+          "MatMulInteger": 2
+        },
+        "quantized_op_types": [
+          "ConvInteger",
+          "DynamicQuantizeLinear",
+          "MatMulInteger"
+        ]
+      },
+      "config": {
+        "weight": "INT8 (QInt8)",
+        "activation": "INT8, escala recalculada en cada inferencia (sin calibrar)"
+      },
+      "size_mb": 4.473
+    },
+    "INT8 estático": {
+      "metrics_own_threshold": {
+        "threshold": 0.8374,
+        "accuracy": 0.9703003712453594,
+        "f1_pos": 0.8528428093645485,
+        "f1_neg": 0.9834834834834835,
+        "f1_macro": 0.918163146424016,
+        "precision_pos": 0.9514925373134329,
+        "recall_pos": 0.7727272727272727,
+        "tn": 2620,
+        "fp": 13,
+        "fn": 75,
+        "tp": 255,
+        "roc_auc": 0.9552239063632911,
+        "pr_auc": 0.8954030385722275
+      },
+      "metrics_fp32_threshold": {
+        "threshold": 0.8697112224448893,
+        "accuracy": 0.969625379682754,
+        "f1_pos": 0.847972972972973,
+        "f1_neg": 0.9831271091113611,
+        "f1_macro": 0.9155500410421671,
+        "precision_pos": 0.9580152671755725,
+        "recall_pos": 0.7606060606060606,
+        "tn": 2622,
+        "fp": 11,
+        "fn": 79,
+        "tp": 251,
+        "roc_auc": 0.9552239063632911,
+        "pr_auc": 0.8954030385722275
+      },
+      "own_threshold": 0.8374,
+      "latency": {
+        "b1": {
+          "mean_ms": 8.869,
+          "p95_ms": 10.048,
+          "images_per_sec": 112.8
+        },
+        "b16": {
+          "mean_ms": 121.284,
+          "p95_ms": 147.538,
+          "images_per_sec": 131.9
+        }
+      },
+      "ops": {
+        "total_nodes": 894,
+        "op_counts": {
+          "DequantizeLinear": 409,
+          "QuantizeLinear": 243,
+          "Conv": 81,
+          "Sigmoid": 66,
+          "Mul": 66,
+          "GlobalAveragePool": 17,
+          "Add": 9,
+          "Gemm": 2,
+          "Flatten": 1
+        },
+        "quantization_related_ops": {
+          "DequantizeLinear": 409,
+          "QuantizeLinear": 243
+        },
+        "quantized_op_types": [
+          "DequantizeLinear",
+          "QuantizeLinear"
+        ]
+      },
+      "config": {
+        "weight": "INT8",
+        "activation": "INT8 (UInt8)"
+      },
+      "size_mb": 4.981
+    }
+  },
+  "latency_source": {
+    "script": "scripts/benchmark_engines.py",
+    "interleaved": true,
+    "repeats": 8,
+    "runs_per_repeat": 50,
+    "nota": "sustituye la medición secuencial de scripts/quantize.py, que asignaba la deriva de la máquina al motor que tocaba en cada turno"
+  }
+}

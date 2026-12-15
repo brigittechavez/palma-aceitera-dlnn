@@ -1,0 +1,5 @@
+escenario,clientes_concurrentes,peticiones_totales,exitosas,tasa_error_pct,latencia_media_ms,latencia_p50_ms,latencia_p95_ms,latencia_p99_ms,latencia_max_ms,duracion_total_s,rps,health_p50_bajo_carga_ms,health_p99_bajo_carga_ms,health_sondeos,inferencia_servidor_media_ms,gradcam_servidor_media_ms
+"1 cliente, con Grad-CAM (referencia)",1,10,10,0.0,432.41,202.43,1486.93,2321.43,2530.06,5.36,1.87,4.35,7.34,40,16.88,407.34
+"20 clientes, con Grad-CAM",20,200,200,0.0,3506.7,3335.73,4852.26,4978.69,5009.12,37.93,5.27,4.58,13.63,339,18.12,716.99
+"20 clientes, sin Grad-CAM",20,200,200,0.0,234.43,132.54,964.64,1345.8,1855.62,3.88,51.6,57.35,80.04,18,27.46,
+"20 clientes, endpoint BLOQUEANTE (experimento)",20,200,200,0.0,386.99,388.74,495.29,606.33,618.61,5.01,39.92,241.43,361.89,12,,

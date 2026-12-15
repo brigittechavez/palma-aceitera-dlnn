@@ -1,0 +1,95 @@
+# Configuración central del proyecto Palma Aceitera. Todo parámetro se lee de aquí.
+seed: 42
+
+data:
+  raw_root: data/raw                     # contenido descomprimido de Kaggle (widsdatathon2019); CONFIRMAR en Fase 1
+  labels_csv: data/raw/traininglabels.csv
+  image_dir: data/raw/train_images       # CONFIRMAR en Fase 1
+  manifest: data/splits/split_manifest.csv
+  split: {train: 0.70, val: 0.15, test: 0.15}
+  stratify: true
+  class_names: [sin_palma, con_palma]    # índice 0 = sin palma, 1 = con palma (has_oilpalm)
+  image_size: 256                        # tamaño nativo de las imágenes Planet
+  mean: [0.485, 0.456, 0.406]            # normalización de ImageNet
+  std: [0.229, 0.224, 0.225]
+  min_score_train: 0.0                   # filtro opcional de etiquetas dudosas en train (se decide en Fase 2)
+  leakage:
+    hash: phash
+    max_hamming: 4
+
+loader:
+  batch_size: 64
+  num_workers: 4                         # medido en Fase 1: 926 muestras/s vs 456 con 0 workers (2.0x).
+                                         # Con 8 subía a 1010, pero 3 loaders x 8 procesos agotan la RAM libre.
+  eval_num_workers: 2                    # loaders de val/test: menos procesos, sin persistencia
+  prefetch_factor: 2
+  pin_memory: true
+  persistent_workers: true
+
+train_common:
+  max_epochs: 30
+  amp: true
+  early_stopping: {monitor: val_f1_pos, mode: max, patience: 6, min_delta: 0.002}
+  checkpoint_dir: artifacts/checkpoints
+  imbalance: class_weights               # class_weights | sampler | none
+
+experiments:
+  baseline:
+    arch: resnet18
+    pretrained: true
+    freeze_backbone: true
+    head: {type: linear, dropout: 0.0}
+    augment: minimal                     # solo flip horizontal
+    imbalance: none
+    loss: {label_smoothing: 0.0}
+    optimizer: {name: adam, lr: 1.0e-3, weight_decay: 0.0}
+    scheduler: {name: step, step_size: 10, gamma: 0.1}
+
+  tuned:
+    arch: efficientnet_b0                # plan B: resnet50
+    pretrained: true
+    freeze_backbone: false
+    head: {type: mlp, hidden: 256, dropout: 0.3}
+    augment: strong                      # D4 (rot90 + flips), jitter suave, neblina sintética, RandomErasing
+    augment_params:
+      color_jitter: {brightness: 0.2, contrast: 0.2, saturation: 0.1, hue: 0.0}
+      haze_p: 0.2
+      random_erasing_p: 0.1
+    loss: {label_smoothing: 0.05}
+    optimizer:
+      name: adamw
+      lr_backbone: 3.0e-4
+      lr_head: 3.0e-3
+      weight_decay: 1.0e-2
+    scheduler: {name: cosine, warmup_epochs: 1}
+
+export:
+  onnx_path: artifacts/onnx/palma_tuned.onnx
+  opset: 17
+  input_name: input
+  output_name: logits
+
+benchmark:
+  warmup: 10
+  runs: 100
+  batch_sizes: [1, 16]
+  num_threads: 4
+
+api:
+  host: 127.0.0.1
+  port: 8000
+  max_upload_mb: 20
+  low_confidence_threshold: 0.60
+  inference_threads: 2
+  max_concurrent_inferences: 4
+
+stress:
+  clients: 20
+  requests_per_client: 10
+  timeout_s: 120
+
+quantization:
+  calib_samples: 300                     # solo imágenes de TRAIN, estratificadas
+  per_channel: true
+  quant_format: QDQ
+  calibrate_method: MinMax

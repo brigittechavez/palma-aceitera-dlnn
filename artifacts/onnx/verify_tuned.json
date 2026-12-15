@@ -1,0 +1,130 @@
+{
+  "experiment": "tuned",
+  "hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "checkpoint_mb": 16.83,
+  "onnx_path": "C:\\Users\\tefhy\\Desktop\\Deep_Learning\\Proyecto_Palma\\artifacts\\onnx\\palma_tuned.onnx",
+  "structure": {
+    "ir_version": 8,
+    "opset": 17,
+    "producer": "pytorch",
+    "num_nodes": 242,
+    "distinct_ops": 7,
+    "top_ops": {
+      "Conv": 81,
+      "Sigmoid": 66,
+      "Mul": 66,
+      "GlobalAveragePool": 17,
+      "Add": 9,
+      "Gemm": 2,
+      "Flatten": 1
+    },
+    "input_name": "input",
+    "input_shape": [
+      "batch",
+      3,
+      256,
+      256
+    ],
+    "output_name": "logits",
+    "size_mb": 16.53
+  },
+  "parity": {
+    "samples_compared": 384,
+    "max_abs_logit_diff": 1.1280179023742676e-05,
+    "max_abs_prob_diff": 4.708766937255859e-06,
+    "top1_agreement_pct": 100.0,
+    "within_float32_tolerance": true
+  },
+  "dynamic_axes_output_shapes": {
+    "1": [
+      1,
+      2
+    ],
+    "7": [
+      7,
+      2
+    ],
+    "16": [
+      16,
+      2
+    ],
+    "33": [
+      33,
+      2
+    ]
+  },
+  "benchmark": [
+    {
+      "engine": "PyTorch eager (CPU)",
+      "batch_size": 1,
+      "runs": 200,
+      "threads": 4,
+      "mean_ms": 35.788,
+      "p50_ms": 34.982,
+      "p95_ms": 41.578,
+      "p99_ms": 47.106,
+      "std_ms": 3.371,
+      "images_per_sec": 27.9
+    },
+    {
+      "engine": "ONNX Runtime (CPU)",
+      "batch_size": 1,
+      "runs": 200,
+      "threads": 4,
+      "mean_ms": 11.037,
+      "p50_ms": 11.08,
+      "p95_ms": 11.892,
+      "p99_ms": 12.524,
+      "std_ms": 0.656,
+      "images_per_sec": 90.6
+    },
+    {
+      "engine": "PyTorch eager (CPU)",
+      "batch_size": 16,
+      "runs": 200,
+      "threads": 4,
+      "mean_ms": 508.077,
+      "p50_ms": 503.175,
+      "p95_ms": 567.31,
+      "p99_ms": 602.904,
+      "std_ms": 34.214,
+      "images_per_sec": 31.5
+    },
+    {
+      "engine": "ONNX Runtime (CPU)",
+      "batch_size": 16,
+      "runs": 200,
+      "threads": 4,
+      "mean_ms": 231.25,
+      "p50_ms": 244.31,
+      "p95_ms": 281.793,
+      "p99_ms": 290.916,
+      "std_ms": 35.612,
+      "images_per_sec": 69.2
+    }
+  ],
+  "onnx_test_metrics": {
+    "threshold": 0.8697112224448893,
+    "accuracy": 0.9912251096861289,
+    "f1_pos": 0.9603658536585366,
+    "f1_neg": 0.9950664136622391,
+    "f1_macro": 0.9777161336603879,
+    "precision_pos": 0.9662576687116564,
+    "recall_pos": 0.9545454545454546,
+    "tn": 2622,
+    "fp": 11,
+    "fn": 15,
+    "tp": 315,
+    "roc_auc": 0.9990044769763722,
+    "pr_auc": 0.9937740019030169
+  },
+  "threshold_used": 0.8697112224448893
+}

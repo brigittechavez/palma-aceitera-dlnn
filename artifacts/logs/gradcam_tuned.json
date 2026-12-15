@@ -1,0 +1,205 @@
+{
+  "experiment": "tuned",
+  "arch": "efficientnet_b0",
+  "target_layer": "Sequential",
+  "threshold": 0.8697112224448893,
+  "cases": [
+    {
+      "caso": "verdaderos_positivos",
+      "path": "leaderboard_holdout_data\\img_041952018.jpg",
+      "original_id": "img_041952018.jpg",
+      "etiqueta": "con_palma",
+      "prediccion": "con_palma",
+      "prob_con_palma": 0.999,
+      "score_anotador": 1.0,
+      "anio": 2018,
+      "cam_mass_on_edges": 0.1414,
+      "edge_pixel_fraction": 0.1494,
+      "edge_focus_ratio": 0.947,
+      "cam_concentration": 0.1551
+    },
+    {
+      "caso": "verdaderos_positivos",
+      "path": "leaderboard_test_data\\img_06091.jpg",
+      "original_id": "img_060912018.jpg",
+      "etiqueta": "con_palma",
+      "prediccion": "con_palma",
+      "prob_con_palma": 0.9989,
+      "score_anotador": 1.0,
+      "anio": 2018,
+      "cam_mass_on_edges": 0.1445,
+      "edge_pixel_fraction": 0.1499,
+      "edge_focus_ratio": 0.964,
+      "cam_concentration": 0.1463
+    },
+    {
+      "caso": "falsos_negativos",
+      "path": "leaderboard_holdout_data\\img_071772018.jpg",
+      "original_id": "img_071772018.jpg",
+      "etiqueta": "con_palma",
+      "prediccion": "sin_palma",
+      "prob_con_palma": 0.178,
+      "score_anotador": 0.6012,
+      "anio": 2018,
+      "cam_mass_on_edges": 0.2025,
+      "edge_pixel_fraction": 0.15,
+      "edge_focus_ratio": 1.35,
+      "cam_concentration": 0.5627
+    },
+    {
+      "caso": "falsos_negativos",
+      "path": "leaderboard_test_data\\img_03612.jpg",
+      "original_id": "img_036122018.jpg",
+      "etiqueta": "con_palma",
+      "prediccion": "sin_palma",
+      "prob_con_palma": 0.2045,
+      "score_anotador": 0.4107,
+      "anio": 2018,
+      "cam_mass_on_edges": 0.2174,
+      "edge_pixel_fraction": 0.15,
+      "edge_focus_ratio": 1.45,
+      "cam_concentration": 0.7408
+    },
+    {
+      "caso": "falsos_positivos",
+      "path": "train_images\\img_07494.jpg",
+      "original_id": "img_074942017.jpg",
+      "etiqueta": "sin_palma",
+      "prediccion": "con_palma",
+      "prob_con_palma": 0.9977,
+      "score_anotador": 0.6129,
+      "anio": 2017,
+      "cam_mass_on_edges": 0.1478,
+      "edge_pixel_fraction": 0.1498,
+      "edge_focus_ratio": 0.986,
+      "cam_concentration": 0.1248
+    },
+    {
+      "caso": "falsos_positivos",
+      "path": "leaderboard_test_data\\img_06562.jpg",
+      "original_id": "img_065622018.jpg",
+      "etiqueta": "sin_palma",
+      "prediccion": "con_palma",
+      "prob_con_palma": 0.994,
+      "score_anotador": 0.6005,
+      "anio": 2018,
+      "cam_mass_on_edges": 0.156,
+      "edge_pixel_fraction": 0.1496,
+      "edge_focus_ratio": 1.043,
+      "cam_concentration": 0.1661
+    },
+    {
+      "caso": "baja_confianza",
+      "path": "leaderboard_test_data\\img_02319.jpg",
+      "original_id": "img_023192018.jpg",
+      "etiqueta": "con_palma",
+      "prediccion": "con_palma",
+      "prob_con_palma": 0.8727,
+      "score_anotador": 0.8094,
+      "anio": 2018,
+      "cam_mass_on_edges": 0.127,
+      "edge_pixel_fraction": 0.1499,
+      "edge_focus_ratio": 0.847,
+      "cam_concentration": 0.1697
+    },
+    {
+      "caso": "baja_confianza",
+      "path": "train_images\\img_07631.jpg",
+      "original_id": "img_076312017.jpg",
+      "etiqueta": "sin_palma",
+      "prediccion": "con_palma",
+      "prob_con_palma": 0.8745,
+      "score_anotador": 1.0,
+      "anio": 2017,
+      "cam_mass_on_edges": 0.1368,
+      "edge_pixel_fraction": 0.1499,
+      "edge_focus_ratio": 0.913,
+      "cam_concentration": 0.1707
+    }
+  ],
+  "cross_check_hooks_vs_functional": {
+    "max_abs_diff_hooks_vs_funcional": 0.0,
+    "correlacion": 0.9999999999999999
+  },
+  "quantitative_by_outcome": {
+    "('edge_focus_ratio', 'mean')": {
+      "(0, 0)": 0.961,
+      "(0, 1)": 1.113,
+      "(1, 0)": 1.01,
+      "(1, 1)": 0.969
+    },
+    "('edge_focus_ratio', 'count')": {
+      "(0, 0)": 11,
+      "(0, 1)": 154,
+      "(1, 0)": 15,
+      "(1, 1)": 20
+    },
+    "('cam_mass_on_edges', 'mean')": {
+      "(0, 0)": 0.144,
+      "(0, 1)": 0.166,
+      "(1, 0)": 0.151,
+      "(1, 1)": 0.145
+    },
+    "('cam_mass_on_edges', 'count')": {
+      "(0, 0)": 11,
+      "(0, 1)": 154,
+      "(1, 0)": 15,
+      "(1, 1)": 20
+    },
+    "('cam_concentration', 'mean')": {
+      "(0, 0)": 0.151,
+      "(0, 1)": 0.439,
+      "(1, 0)": 0.313,
+      "(1, 1)": 0.146
+    },
+    "('cam_concentration', 'count')": {
+      "(0, 0)": 11,
+      "(0, 1)": 154,
+      "(1, 0)": 15,
+      "(1, 1)": 20
+    }
+  },
+  "quantitative_hits_vs_errors": {
+    "('edge_focus_ratio', 'mean')": {
+      "0": 0.989,
+      "1": 1.096
+    },
+    "('edge_focus_ratio', 'std')": {
+      "0": 0.194,
+      "1": 0.253
+    },
+    "('edge_focus_ratio', 'count')": {
+      "0": 26,
+      "1": 174
+    },
+    "('cam_mass_on_edges', 'mean')": {
+      "0": 0.148,
+      "1": 0.164
+    },
+    "('cam_mass_on_edges', 'std')": {
+      "0": 0.029,
+      "1": 0.038
+    },
+    "('cam_mass_on_edges', 'count')": {
+      "0": 26,
+      "1": 174
+    },
+    "('cam_concentration', 'mean')": {
+      "0": 0.244,
+      "1": 0.405
+    },
+    "('cam_concentration', 'std')": {
+      "0": 0.163,
+      "1": 0.134
+    },
+    "('cam_concentration', 'count')": {
+      "0": 26,
+      "1": 174
+    }
+  },
+  "quantitative_overall": {
+    "edge_focus_ratio": 1.0821,
+    "cam_mass_on_edges": 0.1618
+  },
+  "quant_samples": 200
+}

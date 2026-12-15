@@ -1,0 +1,14 @@
+03:54:12 | INFO | B=1 repetición 1/8: {'FP32': 17.426, 'INT8 dinámico': 271.904, 'INT8 estático': 10.615}
+03:54:27 | INFO | B=1 repetición 2/8: {'FP32': 13.478, 'INT8 dinámico': 269.65, 'INT8 estático': 11.164}
+03:54:42 | INFO | B=1 repetición 3/8: {'FP32': 14.23, 'INT8 dinámico': 270.308, 'INT8 estático': 11.647}
+03:54:57 | INFO | B=1 repetición 4/8: {'FP32': 13.106, 'INT8 dinámico': 276.235, 'INT8 estático': 9.241}
+03:55:11 | INFO | B=1 repetición 5/8: {'FP32': 12.931, 'INT8 dinámico': 270.732, 'INT8 estático': 10.647}
+03:55:26 | INFO | B=1 repetición 6/8: {'FP32': 14.183, 'INT8 dinámico': 271.854, 'INT8 estático': 13.38}
+03:55:41 | INFO | B=1 repetición 7/8: {'FP32': 16.452, 'INT8 dinámico': 267.468, 'INT8 estático': 11.337}
+03:55:56 | INFO | B=1 repetición 8/8: {'FP32': 14.454, 'INT8 dinámico': 277.491, 'INT8 estático': 11.803}
+03:55:56 | INFO | 
+        motor  batch_size   media  mediana  desv  minimo  maximo  cv_pct  speedup_x
+         FP32           1  14.532   14.206 1.603  12.931  17.426    11.0       1.00
+INT8 dinámico           1 271.955  271.293 3.352 267.468 277.491     1.2       0.05
+INT8 estático           1  11.229   11.250 1.184   9.241  13.380    10.5       1.29
+03:55:56 | INFO | Guardado en artifacts/quant/latency_benchmark.json

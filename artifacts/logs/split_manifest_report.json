@@ -1,0 +1,42 @@
+{
+  "max_hamming": 4,
+  "near_duplicate_pairs": 1501,
+  "groups_total": 18285,
+  "groups_with_more_than_one": 1477,
+  "images_in_multi_groups": 2967,
+  "largest_group": 11,
+  "groups_with_conflicting_labels": 11,
+  "split_summary": {
+    "test": {
+      "n": 2963,
+      "positivos": 330,
+      "tasa_pos": 0.1114,
+      "score_medio": 0.953
+    },
+    "train": {
+      "n": 13831,
+      "positivos": 1533,
+      "tasa_pos": 0.1108,
+      "score_medio": 0.9556
+    },
+    "val": {
+      "n": 2981,
+      "positivos": 329,
+      "tasa_pos": 0.1104,
+      "score_medio": 0.9535
+    }
+  },
+  "split_by_year": {
+    "2017": {
+      "test": 1603,
+      "train": 7519,
+      "val": 1648
+    },
+    "2018": {
+      "test": 1360,
+      "train": 6312,
+      "val": 1333
+    }
+  },
+  "groups_split_across_sets": 0
+}

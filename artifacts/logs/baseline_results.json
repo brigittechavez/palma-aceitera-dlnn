@@ -1,0 +1,241 @@
+{
+  "experiment": "baseline",
+  "config": {
+    "arch": "resnet18",
+    "pretrained": true,
+    "freeze_backbone": true,
+    "head": {
+      "type": "linear",
+      "dropout": 0.0
+    },
+    "augment": "minimal",
+    "imbalance": "none",
+    "loss": {
+      "label_smoothing": 0.0
+    },
+    "optimizer": {
+      "name": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    "scheduler": {
+      "name": "step",
+      "step_size": 10,
+      "gamma": 0.1
+    }
+  },
+  "run_config": {
+    "max_epochs": 30,
+    "amp": true,
+    "early_stopping": {
+      "monitor": "val_f1_pos",
+      "mode": "max",
+      "patience": 6,
+      "min_delta": 0.002
+    },
+    "checkpoint_dir": "artifacts/checkpoints",
+    "imbalance": "none",
+    "arch": "resnet18",
+    "pretrained": true,
+    "freeze_backbone": true,
+    "head": {
+      "type": "linear",
+      "dropout": 0.0
+    },
+    "augment": "minimal",
+    "loss": {
+      "label_smoothing": 0.0
+    },
+    "optimizer": {
+      "name": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    "scheduler": {
+      "name": "step",
+      "step_size": 10,
+      "gamma": 0.1
+    }
+  },
+  "hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "parameters": {
+    "total": 11177538,
+    "trainable": 1026,
+    "frozen": 11176512
+  },
+  "dataset_sizes": {
+    "train": 13831,
+    "val": 2981,
+    "test": 2963,
+    "train_class_counts": {
+      "0": 12298,
+      "1": 1533
+    }
+  },
+  "training_summary": {
+    "run_name": "baseline",
+    "epochs_run": 16,
+    "best_epoch": 10,
+    "best_value": 0.9276729559748428,
+    "monitor": "val_f1_pos",
+    "total_time_s": 526.8,
+    "checkpoint": "C:\\Users\\tefhy\\Desktop\\Deep_Learning\\Proyecto_Palma\\artifacts\\checkpoints\\baseline_best.pt",
+    "checkpoint_mb": 42.72,
+    "amp": true
+  },
+  "threshold": 0.5106114228456906,
+  "val_metrics_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.9845689365984569,
+    "f1_pos": 0.9276729559748428,
+    "f1_neg": 0.9913631242959069,
+    "f1_macro": 0.9595180401353749,
+    "precision_pos": 0.9609120521172638,
+    "recall_pos": 0.8966565349544073,
+    "tn": 2640,
+    "fp": 12,
+    "fn": 34,
+    "tp": 295,
+    "roc_auc": 0.9909519454262884,
+    "pr_auc": 0.9712169719439779,
+    "loss": 0.05138435087415725
+  },
+  "val_metrics_at_threshold": {
+    "threshold": 0.5106114228456906,
+    "accuracy": 0.9849043944984904,
+    "f1_pos": 0.9291338582677166,
+    "f1_neg": 0.9915524685564108,
+    "f1_macro": 0.9603431634120636,
+    "precision_pos": 0.9640522875816994,
+    "recall_pos": 0.8966565349544073,
+    "tn": 2641,
+    "fp": 11,
+    "fn": 34,
+    "tp": 295,
+    "roc_auc": 0.9909519454262884,
+    "pr_auc": 0.9712169719439779
+  },
+  "test_metrics_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.9827877151535606,
+    "f1_pos": 0.9206842923794712,
+    "f1_neg": 0.9903463940942647,
+    "f1_macro": 0.9555153432368679,
+    "precision_pos": 0.9456869009584664,
+    "recall_pos": 0.896969696969697,
+    "tn": 2616,
+    "fp": 17,
+    "fn": 34,
+    "tp": 296,
+    "roc_auc": 0.9931297402432989,
+    "pr_auc": 0.9717379597598917,
+    "loss": 0.05159914644433162
+  },
+  "test_metrics_at_threshold": {
+    "threshold": 0.5106114228456906,
+    "accuracy": 0.9831252109348633,
+    "f1_pos": 0.9221183800623053,
+    "f1_neg": 0.9905374716124148,
+    "f1_macro": 0.95632792583736,
+    "precision_pos": 0.9487179487179487,
+    "recall_pos": 0.896969696969697,
+    "tn": 2617,
+    "fp": 16,
+    "fn": 34,
+    "tp": 296,
+    "roc_auc": 0.9931297402432989,
+    "pr_auc": 0.9717379597598917
+  },
+  "test_by_annotator_score": {
+    "0.6<=score<1.0": {
+      "n": 446,
+      "threshold": 0.5106114228456906,
+      "accuracy": 0.9349775784753364,
+      "f1_pos": 0.7289719626168225,
+      "f1_neg": 0.9630573248407643,
+      "f1_macro": 0.8460146437287934,
+      "precision_pos": 0.8125,
+      "recall_pos": 0.6610169491525424,
+      "tn": 378,
+      "fp": 9,
+      "fn": 20,
+      "tp": 39,
+      "roc_auc": 0.9496780974904743,
+      "pr_auc": 0.8446482302243553
+    },
+    "score<0.6": {
+      "n": 76,
+      "threshold": 0.5106114228456906,
+      "accuracy": 0.8421052631578947,
+      "f1_pos": 0.5384615384615384,
+      "f1_neg": 0.9047619047619048,
+      "f1_macro": 0.7216117216117216,
+      "precision_pos": 0.7,
+      "recall_pos": 0.4375,
+      "tn": 57,
+      "fp": 3,
+      "fn": 9,
+      "tp": 7,
+      "roc_auc": 0.85,
+      "pr_auc": 0.6417859606168255
+    },
+    "score=1.0": {
+      "n": 2441,
+      "threshold": 0.5106114228456906,
+      "accuracy": 0.9963129864809505,
+      "f1_pos": 0.9823182711198428,
+      "f1_neg": 0.9979419163045964,
+      "f1_macro": 0.9901300937122196,
+      "precision_pos": 0.984251968503937,
+      "recall_pos": 0.9803921568627451,
+      "tn": 2182,
+      "fp": 4,
+      "fn": 5,
+      "tp": 250,
+      "roc_auc": 0.9995694526667025,
+      "pr_auc": 0.9969759931418426
+    }
+  },
+  "test_by_year": {
+    "2017": {
+      "n": 1603,
+      "threshold": 0.5106114228456906,
+      "accuracy": 0.9856519026824704,
+      "f1_pos": 0.9321533923303833,
+      "f1_neg": 0.9919776770143007,
+      "f1_macro": 0.962065534672342,
+      "precision_pos": 0.9575757575757575,
+      "recall_pos": 0.9080459770114943,
+      "tn": 1422,
+      "fp": 7,
+      "fn": 16,
+      "tp": 158,
+      "roc_auc": 0.9972692100415852,
+      "pr_auc": 0.9827401142071351
+    },
+    "2018": {
+      "n": 1360,
+      "threshold": 0.5106114228456906,
+      "accuracy": 0.9801470588235294,
+      "f1_pos": 0.9108910891089108,
+      "f1_neg": 0.9888291270169632,
+      "f1_macro": 0.949860108062937,
+      "precision_pos": 0.9387755102040817,
+      "recall_pos": 0.8846153846153846,
+      "tn": 1195,
+      "fp": 9,
+      "fn": 18,
+      "tp": 138,
+      "roc_auc": 0.9877651418349093,
+      "pr_auc": 0.9592082096401566
+    }
+  }
+}

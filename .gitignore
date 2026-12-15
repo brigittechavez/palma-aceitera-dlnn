@@ -1,0 +1,30 @@
+# Entorno y cachés
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.env
+
+# Datos crudos (1,5 GB; se descargan con la API de Kaggle, ver README)
+data/raw/
+data/processed/
+
+# Pesos y modelos exportados. Se regeneran con scripts.train / scripts.export_onnx /
+# scripts.quantize; los JSON de verificación y métricas SÍ se versionan, porque son la
+# evidencia de los resultados del informe.
+artifacts/checkpoints/
+artifacts/onnx/*.onnx
+artifacts/quant/*.onnx
+
+# Credenciales
+kaggle.json
+*.zip
+
+# Imágenes de demostración (se arman a mano para la defensa)
+demo_set/*
+!demo_set/.gitkeep
+
+# Paquete de revisión del equipo: son 25 MB de PNG que se regeneran con
+# `python -m scripts.make_review_package` y que se comparten por Drive, no por git.
+revision_equipo/

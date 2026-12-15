@@ -1,0 +1,24 @@
+# Laptop (Windows). PyTorch con CUDA se instala aparte:
+#   pip install torch==2.15.0 torchvision --index-url https://download.pytorch.org/whl/cu132
+# En Colab, torch ya viene instalado.
+onnx
+onnxruntime
+onnxscript
+fastapi
+uvicorn[standard]
+python-multipart
+pillow
+numpy
+pandas
+# scikit-learn: NO se usa (DLL bloqueada por Windows App Control); metricas propias en src/train/metrics.py
+matplotlib
+seaborn
+opencv-python-headless
+httpx
+pyyaml
+tqdm
+imagehash
+kaggle
+pytest
+kagglehub
+six

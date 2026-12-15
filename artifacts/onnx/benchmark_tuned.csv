@@ -1,0 +1,5 @@
+engine,batch_size,runs,threads,mean_ms,p50_ms,p95_ms,p99_ms,std_ms,images_per_sec
+PyTorch eager (CPU),1,200,4,35.788,34.982,41.578,47.106,3.371,27.9
+ONNX Runtime (CPU),1,200,4,11.037,11.08,11.892,12.524,0.656,90.6
+PyTorch eager (CPU),16,200,4,508.077,503.175,567.31,602.904,34.214,31.5
+ONNX Runtime (CPU),16,200,4,231.25,244.31,281.793,290.916,35.612,69.2
