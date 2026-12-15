@@ -117,6 +117,19 @@ agrupar por zona. La correlación de píxeles se midió sobre 200 pares.
 | score=1.0 | 2441 | 0.9996 | 0.9980 |
 
 
+## Ablaciones: a qué decisión se debe la mejora
+
+| Corrida | La única diferencia | F1 positiva en test | Qué aísla |
+|---|---|---|---|
+| `baseline` | ResNet-18 congelada, receta mínima | 0.9221 | referencia |
+| `abl_arquitectura` | receta del baseline, pero EfficientNet-B0 | 0.9011 | la arquitectura sola (-2.11 pp) |
+| `abl_sin_pesos` | el afinado, sin pesos de clase | 0.9475 | los pesos de clase (+1.28 pp) |
+| `abl_aug_minima` | el afinado, con aumentación mínima | 0.947 | las aumentaciones propias (+1.33 pp) |
+| `tuned` | la configuración que se entrega | 0.9604 | — |
+
+> Estas tres corridas **no se preregistraron** en `docs/predicciones.md`, a diferencia del resto de los experimentos: se añadieron al revisar el informe. Ver la nota de la fase 7 de ese documento.
+
+
 ## Task 1, Parte B: ONNX (tabla del enunciado)
 
 | Verification / Benchmark Metric | PyTorch (FP32) | ONNX Runtime (CPU) |

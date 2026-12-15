@@ -69,3 +69,26 @@
 | 6.3 | Latencia de INT8 **dinámico** frente a FP32 | Igual o **más lenta** | *(Justificación registrada, que resultó ser falsa: «ORT cuantiza dinámicamente MatMul y Gemm, no Conv, que es donde está el cómputo de una CNN».)* | **19× más lenta** (277 ms frente a 15,8 ms) | ⚠️ Confirmada en la conclusión pero **con el razonamiento equivocado**: ORT sí cuantiza las 81 convoluciones (`ConvInteger`). Lo lento es lo que añade (83 nodos que recalculan el rango en cada inferencia; 242 → 738 nodos) junto con la falta de VNNI, que deja `ConvInteger` sin núcleo acelerado. Tampoco anticipé que **destruye la exactitud**: PR-AUC 0,1594, apenas sobre el 0,111 del azar |
 | 6.4 | Latencia de INT8 **estático** frente a FP32 | De 1,3× a 2,5× más rápido, salvo que falte VNNI en la CPU | Toda la red corre en enteros | **1,29×**, reproducido en dos corridas independientes y ganando en 8 de 8 repeticiones pareadas | ✅ Justo en el borde inferior del rango |
 | 6.5 | Variante óptima para un dispositivo de borde | INT8 estático | Mejor relación tamaño-latencia-exactitud | INT8 estático, pero **no gratis**: 3,32× de compresión y 1,29× de velocidad a cambio de 10,76 puntos de F1 | ⚠️ Confirmada como elección, refutada como ganga. Aceptarla exige decidir que se tolera detectar menos plantaciones |
+
+## Fase 7: Ablaciones
+
+> **Nota de honestidad metodológica.** Estas tres corridas **no se registraron antes de
+> ejecutarlas**, a diferencia de todas las anteriores. Se añadieron al revisar el informe, cuando
+> quedó claro que atribuía la mejora a una causa que no había aislado. Lo que sigue es la
+> expectativa que teníamos en ese momento, anotada para dejar constancia, no una predicción
+> preregistrada. Se marca como ⬜ y no como ✅ o ❌ porque no cumple la regla del propio proyecto.
+
+| # | Pregunta | Expectativa | Justificación | Real | Comparación |
+|---|---|---|---|---|---|
+| 7.1 | ¿De dónde viene la mejora de 3,8 puntos del modelo afinado? | Sobre todo de la arquitectura | EfficientNet-B0 rinde más que ResNet-18 en ImageNet | **Al revés**: con la misma receta y el backbone congelado, EfficientNet-B0 da **0,9011** frente a **0,9221** de ResNet-18 | ⬜ Expectativa equivocada **en el signo**. La mejora viene de descongelar el backbone, no de la arquitectura |
+| 7.2 | Aporte de los pesos de clase | ≈ 1 punto de F1 | Corrigen el desbalance de 11 % en la pérdida | **+1,28 pp** (0,9475 sin pesos → 0,9604 con pesos) | ⬜ Expectativa acertada |
+| 7.3 | Aporte de las aumentaciones propias (D4 + neblina + recorte) | 1 a 3 puntos de F1 | Son específicas del dominio satelital | **+1,33 pp** (0,9470 con aumentación mínima → 0,9604) | ⬜ Expectativa acertada, en el borde inferior |
+
+**Lectura conjunta.** De los 5,93 puntos que separan `abl_arquitectura` (0,9011) del modelo
+afinado (0,9604), los pesos de clase explican 1,28 y las aumentaciones 1,33. El resto —la mayor
+parte— corresponde a descongelar el backbone, junto con la cabeza MLP y el cambio de optimizador
+y planificador, que no se aislaron por separado.
+
+**Lo que esto cambia en el informe.** La frase «EfficientNet-B0 mejoró el resultado» pasa de ser
+una afirmación a ser una afirmación *acotada*: mejora cuando se entrena completa, y además pesa
+2,5 veces menos en disco. Congelada es peor que ResNet-18 en esta tarea.

@@ -33,6 +33,7 @@ from src.quantization.ptq import (
     quantize_static_model,
 )
 from src.train.metrics import best_threshold, compute_metrics
+from src.utils.plotting import AMBAR, AZUL, VERDE, apply_report_style
 from src.utils.common import device_info, ensure_dir, get_logger, load_config, resolve, save_json, set_seed
 
 LOGGER = get_logger(__name__)
@@ -92,26 +93,28 @@ def measure_latency(session, input_name: str, image_size: int, batch_sizes=(1, 1
 def pareto_plot(rows: list[dict], out_path) -> None:
     """Gráfico de Pareto: tamaño y latencia frente a exactitud."""
     frame = pd.DataFrame(rows)
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4), constrained_layout=True)
-    colors = {"FP32": "#4c78a8", "INT8 dinámico": "#f58518", "INT8 estático": "#54a24b"}
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), constrained_layout=True)
+    colors = {"FP32": AZUL, "INT8 dinámico": AMBAR, "INT8 estático": VERDE}
+    # Rótulos en inglés: la figura se inserta en el informe en inglés.
+    nombre_en = {"FP32": "FP32", "INT8 dinámico": "INT8 dynamic", "INT8 estático": "INT8 static"}
     for _, row in frame.iterrows():
         color = colors.get(row.modelo, "#888")
-        axes[0].scatter(row.tamano_mb, 100 * row.accuracy, s=140, color=color, label=row.modelo, edgecolor="white")
-        axes[0].annotate(row.modelo, (row.tamano_mb, 100 * row.accuracy), textcoords="offset points",
+        etiqueta = nombre_en.get(row.modelo, row.modelo)
+        axes[0].scatter(row.tamano_mb, 100 * row.accuracy, s=140, color=color, edgecolor="white")
+        axes[0].annotate(etiqueta, (row.tamano_mb, 100 * row.accuracy), textcoords="offset points",
                          xytext=(0, 11), ha="center", fontsize=8)
         axes[1].scatter(row.latencia_b1_ms, 100 * row.f1_pos, s=140, color=color, edgecolor="white")
-        axes[1].annotate(row.modelo, (row.latencia_b1_ms, 100 * row.f1_pos), textcoords="offset points",
+        axes[1].annotate(etiqueta, (row.latencia_b1_ms, 100 * row.f1_pos), textcoords="offset points",
                          xytext=(0, 11), ha="center", fontsize=8)
-    axes[0].set_xlabel("Tamaño en disco (MB)")
-    axes[0].set_ylabel("Accuracy en test (%)")
-    axes[0].set_title("Tamaño frente a exactitud")
-    axes[1].set_xlabel("Latencia media en CPU, B=1 (ms)")
-    axes[1].set_ylabel("F1 de la clase con_palma (%)")
-    axes[1].set_title("Latencia frente a F1")
-    for ax in axes:
-        ax.grid(alpha=0.3)
-    fig.suptitle("Frontera de Pareto de la cuantización post-entrenamiento")
-    fig.savefig(out_path, dpi=150)
+    axes[0].set_xlabel("model size on disk (MB)")
+    axes[0].set_ylabel("test accuracy (%)")
+    axes[0].set_title("Size versus accuracy")
+    axes[1].set_xlabel("mean CPU latency, B=1 (ms)")
+    axes[1].set_ylabel("$F_1$ of class palm (%)")
+    axes[1].set_title("Latency versus $F_1$")
+    axes[1].set_xscale("log")
+    fig.suptitle("Pareto frontier of post-training quantization", fontsize=10)
+    fig.savefig(out_path)
     plt.close(fig)
 
 
@@ -120,6 +123,7 @@ def main() -> None:
     parser.add_argument("--experiment", default="tuned", choices=["baseline", "tuned"])
     parser.add_argument("--calib-samples", type=int, default=None)
     args = parser.parse_args()
+    apply_report_style()
 
     cfg = load_config()
     set_seed(cfg["seed"])

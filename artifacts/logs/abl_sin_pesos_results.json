@@ -1,0 +1,253 @@
+{
+  "experiment": "abl_sin_pesos",
+  "config": {
+    "arch": "efficientnet_b0",
+    "pretrained": true,
+    "freeze_backbone": false,
+    "head": {
+      "type": "mlp",
+      "hidden": 256,
+      "dropout": 0.3
+    },
+    "augment": "strong",
+    "augment_params": {
+      "color_jitter": {
+        "brightness": 0.2,
+        "contrast": 0.2,
+        "saturation": 0.1,
+        "hue": 0.0
+      },
+      "haze_p": 0.2,
+      "random_erasing_p": 0.1
+    },
+    "imbalance": "none",
+    "loss": {
+      "label_smoothing": 0.05
+    },
+    "optimizer": {
+      "name": "adamw",
+      "lr_backbone": 0.0003,
+      "lr_head": 0.003,
+      "weight_decay": 0.01
+    },
+    "scheduler": {
+      "name": "cosine",
+      "warmup_epochs": 1
+    }
+  },
+  "run_config": {
+    "max_epochs": 30,
+    "amp": true,
+    "early_stopping": {
+      "monitor": "val_f1_pos",
+      "mode": "max",
+      "patience": 6,
+      "min_delta": 0.002
+    },
+    "checkpoint_dir": "artifacts/checkpoints",
+    "imbalance": "none",
+    "arch": "efficientnet_b0",
+    "pretrained": true,
+    "freeze_backbone": false,
+    "head": {
+      "type": "mlp",
+      "hidden": 256,
+      "dropout": 0.3
+    },
+    "augment": "strong",
+    "loss": {
+      "label_smoothing": 0.05
+    },
+    "optimizer": {
+      "name": "adamw",
+      "lr_backbone": 0.0003,
+      "lr_head": 0.003,
+      "weight_decay": 0.01
+    },
+    "scheduler": {
+      "name": "cosine",
+      "warmup_epochs": 1
+    }
+  },
+  "hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "parameters": {
+    "total": 4335998,
+    "trainable": 4335998,
+    "frozen": 0
+  },
+  "dataset_sizes": {
+    "train": 13831,
+    "val": 2981,
+    "test": 2963,
+    "train_class_counts": {
+      "0": 12298,
+      "1": 1533
+    }
+  },
+  "training_summary": {
+    "run_name": "abl_sin_pesos",
+    "epochs_run": 12,
+    "best_epoch": 6,
+    "best_value": 0.9577464788732394,
+    "monitor": "val_f1_pos",
+    "total_time_s": 808.8,
+    "checkpoint": "C:\\Users\\tefhy\\Desktop\\Deep_Learning\\Proyecto_Palma\\artifacts\\checkpoints\\abl_sin_pesos_best.pt",
+    "checkpoint_mb": 16.83,
+    "amp": true
+  },
+  "threshold": 0.26819519038076106,
+  "val_metrics_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.9909426366990942,
+    "f1_pos": 0.9577464788732394,
+    "f1_neg": 0.9949276723652076,
+    "f1_macro": 0.9763370756192236,
+    "precision_pos": 0.9870967741935484,
+    "recall_pos": 0.9300911854103343,
+    "tn": 2648,
+    "fp": 4,
+    "fn": 23,
+    "tp": 306,
+    "roc_auc": 0.9981077537397938,
+    "pr_auc": 0.9903332429884488,
+    "loss": 0.1456524060151194
+  },
+  "val_metrics_at_threshold": {
+    "threshold": 0.26819519038076106,
+    "accuracy": 0.9919490103991949,
+    "f1_pos": 0.9635258358662614,
+    "f1_neg": 0.995475113122172,
+    "f1_macro": 0.9795004744942166,
+    "precision_pos": 0.9635258358662614,
+    "recall_pos": 0.9635258358662614,
+    "tn": 2640,
+    "fp": 12,
+    "fn": 12,
+    "tp": 317,
+    "roc_auc": 0.9981077537397938,
+    "pr_auc": 0.9903332429884488
+  },
+  "test_metrics_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.9888626392170098,
+    "f1_pos": 0.9493087557603687,
+    "f1_neg": 0.993744075829384,
+    "f1_macro": 0.9715264157948763,
+    "precision_pos": 0.9626168224299065,
+    "recall_pos": 0.9363636363636364,
+    "tn": 2621,
+    "fp": 12,
+    "fn": 21,
+    "tp": 309,
+    "roc_auc": 0.9976009621471073,
+    "pr_auc": 0.9891307701608448,
+    "loss": 0.1469634342567767
+  },
+  "test_metrics_at_threshold": {
+    "threshold": 0.26819519038076106,
+    "accuracy": 0.9881876476544044,
+    "f1_pos": 0.9475262368815591,
+    "f1_neg": 0.9933447423464538,
+    "f1_macro": 0.9704354896140064,
+    "precision_pos": 0.9376854599406528,
+    "recall_pos": 0.9575757575757575,
+    "tn": 2612,
+    "fp": 21,
+    "fn": 14,
+    "tp": 316,
+    "roc_auc": 0.9976009621471073,
+    "pr_auc": 0.9891307701608448
+  },
+  "test_by_annotator_score": {
+    "0.6<=score<1.0": {
+      "n": 446,
+      "threshold": 0.26819519038076106,
+      "accuracy": 0.9596412556053812,
+      "f1_pos": 0.8548387096774194,
+      "f1_neg": 0.9765625,
+      "f1_macro": 0.9157006048387097,
+      "precision_pos": 0.8153846153846154,
+      "recall_pos": 0.8983050847457628,
+      "tn": 375,
+      "fp": 12,
+      "fn": 6,
+      "tp": 53,
+      "roc_auc": 0.9877808435159637,
+      "pr_auc": 0.9370993731188549
+    },
+    "score<0.6": {
+      "n": 76,
+      "threshold": 0.26819519038076106,
+      "accuracy": 0.8026315789473685,
+      "f1_pos": 0.5161290322580646,
+      "f1_neg": 0.8760330578512396,
+      "f1_macro": 0.6960810450546522,
+      "precision_pos": 0.5333333333333333,
+      "recall_pos": 0.5,
+      "tn": 53,
+      "fp": 7,
+      "fn": 8,
+      "tp": 8,
+      "roc_auc": 0.8354166666666667,
+      "pr_auc": 0.5856812746698457
+    },
+    "score=1.0": {
+      "n": 2441,
+      "threshold": 0.26819519038076106,
+      "accuracy": 0.9991806636624334,
+      "f1_pos": 0.99609375,
+      "f1_neg": 0.9995423340961098,
+      "f1_macro": 0.9978180420480549,
+      "precision_pos": 0.9922178988326849,
+      "recall_pos": 1.0,
+      "tn": 2184,
+      "fp": 2,
+      "fn": 0,
+      "tp": 255,
+      "roc_auc": 0.9999982060527779,
+      "pr_auc": 0.999984681372549
+    }
+  },
+  "test_by_year": {
+    "2017": {
+      "n": 1603,
+      "threshold": 0.26819519038076106,
+      "accuracy": 0.9912663755458515,
+      "f1_pos": 0.96045197740113,
+      "f1_neg": 0.9950911640953717,
+      "f1_macro": 0.9777715707482508,
+      "precision_pos": 0.9444444444444444,
+      "recall_pos": 0.9770114942528736,
+      "tn": 1419,
+      "fp": 10,
+      "fn": 4,
+      "tp": 170,
+      "roc_auc": 0.9994771683437498,
+      "pr_auc": 0.9957221674695926
+    },
+    "2018": {
+      "n": 1360,
+      "threshold": 0.26819519038076106,
+      "accuracy": 0.9845588235294118,
+      "f1_pos": 0.9329073482428115,
+      "f1_neg": 0.9912754466140424,
+      "f1_macro": 0.962091397428427,
+      "precision_pos": 0.9299363057324841,
+      "recall_pos": 0.9358974358974359,
+      "tn": 1193,
+      "fp": 11,
+      "fn": 10,
+      "tp": 146,
+      "roc_auc": 0.9949048044978277,
+      "pr_auc": 0.9812255107570819
+    }
+  }
+}

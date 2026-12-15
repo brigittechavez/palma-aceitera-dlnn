@@ -1,0 +1,31 @@
+13:33:51 | INFO | Checkpoint tuned_best.pt cargado (época 6, 16.83 MB)
+13:33:51 | INFO | Capa objetivo de Grad-CAM: Sequential
+13:33:56 | INFO | Verificación hooks vs variante funcional: {'max_abs_diff_hooks_vs_funcional': 0.0, 'correlacion': 1.0}
+13:33:56 | INFO | Muestra cuantitativa: 26 fallos (todos) + 174 aciertos
+13:34:08 | INFO | 
+Enfoque del mapa por resultado:
+                  edge_focus_ratio       cam_mass_on_edges       cam_concentration      
+                              mean count              mean count              mean count
+etiqueta correcto                                                                       
+0        0                   0.961    11             0.144    11             0.151    11
+         1                   1.113   154             0.166   154             0.439   154
+1        0                   1.010    15             0.151    15             0.313    15
+         1                   0.969    20             0.145    20             0.146    20
+13:34:08 | INFO | 
+Aciertos (1) frente a fallos (0):
+         edge_focus_ratio              cam_mass_on_edges              cam_concentration             
+                     mean    std count              mean    std count              mean    std count
+correcto                                                                                            
+0                   0.989  0.194    26             0.148  0.029    26             0.244  0.163    26
+1                   1.096  0.253   174             0.164  0.038   174             0.405  0.134   174
+13:34:09 | INFO | 
+                caso  etiqueta prediccion  prob_con_palma  edge_focus_ratio
+verdaderos_positivos con_palma  con_palma          0.9990             0.947
+verdaderos_positivos con_palma  con_palma          0.9989             0.964
+    falsos_negativos con_palma  sin_palma          0.1780             1.350
+    falsos_negativos con_palma  sin_palma          0.2045             1.450
+    falsos_positivos sin_palma  con_palma          0.9977             0.986
+    falsos_positivos sin_palma  con_palma          0.9940             1.043
+      baja_confianza con_palma  con_palma          0.8727             0.847
+      baja_confianza sin_palma  con_palma          0.8745             0.913
+13:34:09 | INFO | Figura: C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\reports\figures\gradcam_casos_tuned.png

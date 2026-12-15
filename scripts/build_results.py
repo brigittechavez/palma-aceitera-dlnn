@@ -361,6 +361,38 @@ def section_quantization() -> str:
     return "\n## Task 2 (electiva): cuantización post-entrenamiento\n\n" + config + trade + notes
 
 
+def section_ablations() -> str:
+    """Tabla de ablaciones: cada corrida cambia una sola variable."""
+    filas = [
+        ("baseline", "ResNet-18 congelada, receta mínima", "referencia"),
+        ("abl_arquitectura", "receta del baseline, pero EfficientNet-B0", "la arquitectura sola"),
+        ("abl_sin_pesos", "el afinado, sin pesos de clase", "los pesos de clase"),
+        ("abl_aug_minima", "el afinado, con aumentación mínima", "las aumentaciones propias"),
+        ("tuned", "la configuración que se entrega", "—"),
+    ]
+    datos = {}
+    for exp, _, _ in filas:
+        d = read_json(f"artifacts/logs/{exp}_results.json")
+        datos[exp] = d["test_metrics_at_threshold"]["f1_pos"] if d else None
+
+    lineas = ["| Corrida | La única diferencia | F1 positiva en test | Qué aísla |",
+              "|---|---|---|---|"]
+    for exp, cambio, aisla in filas:
+        f1 = datos[exp]
+        delta = ""
+        # El aporte de una ablación es cuánto se pierde al quitarle esa pieza al afinado.
+        if exp in ("abl_sin_pesos", "abl_aug_minima") and f1 and datos["tuned"]:
+            delta = f" (+{100 * (datos['tuned'] - f1):.2f} pp)"
+        elif exp == "abl_arquitectura" and f1 and datos["baseline"]:
+            delta = f" ({100 * (f1 - datos['baseline']):+.2f} pp)"
+        lineas.append(f"| `{exp}` | {cambio} | {fmt(f1)} | {aisla}{delta} |")
+
+    nota = ("\n> Estas tres corridas **no se preregistraron** en `docs/predicciones.md`, a "
+            "diferencia del resto de los experimentos: se añadieron al revisar el informe. "
+            "Ver la nota de la fase 7 de ese documento.\n")
+    return "\n## Ablaciones: a qué decisión se debe la mejora\n\n" + "\n".join(lineas) + "\n" + nota
+
+
 def main() -> None:
     parts = [
         "# Resultados experimentales\n",
@@ -370,6 +402,7 @@ def main() -> None:
         section_environment(),
         section_dataset(),
         section_training(),
+        section_ablations(),
         section_onnx(),
         section_gradcam(),
         section_api(),

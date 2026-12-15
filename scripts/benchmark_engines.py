@@ -105,6 +105,9 @@ def main() -> None:
         import json
 
         from scripts.quantize import pareto_plot
+        from src.utils.plotting import apply_report_style
+
+        apply_report_style()
 
         measured = dict(zip(summary[summary.batch_size == 1].motor,
                             summary[summary.batch_size == 1].media))

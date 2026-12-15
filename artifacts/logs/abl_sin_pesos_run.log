@@ -1,0 +1,21 @@
+12:58:14 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+12:58:14 | INFO | Datos: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+12:58:14 | INFO | Modelo efficientnet_b0 | parámetros: {'total': 4335998, 'trainable': 4335998, 'frozen': 0}
+12:58:15 | INFO | [abl_sin_pesos] entrenando 30 épocas | AMP=True | 216 batches/época
+12:59:55 | INFO | [abl_sin_pesos] época 01 | loss 0.1972 | val_loss 0.1532 | val_acc 0.9832 | val_f1_pos 0.9219 | val_pr_auc 0.9773 | 177 img/s
+13:00:56 | INFO | [abl_sin_pesos] época 02 | loss 0.1565 | val_loss 0.1446 | val_acc 0.9896 | val_f1_pos 0.9524 | val_pr_auc 0.9835 | 329 img/s
+13:01:52 | INFO | [abl_sin_pesos] época 03 | loss 0.1467 | val_loss 0.1423 | val_acc 0.9899 | val_f1_pos 0.9525 | val_pr_auc 0.9883 | 337 img/s
+13:02:44 | INFO | [abl_sin_pesos] época 04 | loss 0.1450 | val_loss 0.1409 | val_acc 0.9903 | val_f1_pos 0.9546 | val_pr_auc 0.9864 | 338 img/s
+13:03:42 | INFO | [abl_sin_pesos] época 05 | loss 0.1419 | val_loss 0.1427 | val_acc 0.9886 | val_f1_pos 0.9465 | val_pr_auc 0.9884 | 337 img/s
+13:04:37 | INFO | [abl_sin_pesos] época 06 | loss 0.1420 | val_loss 0.1457 | val_acc 0.9909 | val_f1_pos 0.9577 | val_pr_auc 0.9903 | 335 img/s
+13:05:31 | INFO | [abl_sin_pesos] época 07 | loss 0.1401 | val_loss 0.1448 | val_acc 0.9873 | val_f1_pos 0.9428 | val_pr_auc 0.9883 | 336 img/s
+13:06:28 | INFO | [abl_sin_pesos] época 08 | loss 0.1379 | val_loss 0.1464 | val_acc 0.9873 | val_f1_pos 0.9435 | val_pr_auc 0.9897 | 337 img/s
+13:07:30 | INFO | [abl_sin_pesos] época 09 | loss 0.1360 | val_loss 0.1410 | val_acc 0.9899 | val_f1_pos 0.9541 | val_pr_auc 0.9842 | 331 img/s
+13:08:56 | INFO | [abl_sin_pesos] época 10 | loss 0.1352 | val_loss 0.1448 | val_acc 0.9893 | val_f1_pos 0.9506 | val_pr_auc 0.9888 | 251 img/s
+13:10:15 | INFO | [abl_sin_pesos] época 11 | loss 0.1338 | val_loss 0.1439 | val_acc 0.9896 | val_f1_pos 0.9507 | val_pr_auc 0.9843 | 247 img/s
+13:11:43 | INFO | [abl_sin_pesos] época 12 | loss 0.1312 | val_loss 0.1381 | val_acc 0.9899 | val_f1_pos 0.9545 | val_pr_auc 0.9912 | 263 img/s
+13:11:43 | INFO | [abl_sin_pesos] parada temprana en la época 12 (mejor: 6, val_f1_pos=0.9577)
+13:11:43 | INFO | [abl_sin_pesos] terminado en 809 s. Checkpoint: abl_sin_pesos_best.pt (16.83 MB)
+13:12:25 | INFO | Umbral elegido en validación: 0.2682 (F1 pos 0.9635, frente a 0.9577 con 0.5)
+13:13:08 | INFO | TEST con umbral 0.268 -> acc 0.9882 | F1 pos 0.9475 | F1 macro 0.9704 | PR-AUC 0.9891
+13:13:08 | INFO | Resultados guardados. Predicciones de test en C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\artifacts\logs\abl_sin_pesos_test_predictions.csv

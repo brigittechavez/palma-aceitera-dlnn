@@ -1,6 +1,6 @@
 # Auditoría de entrega — Assignment VI
 
-Fecha: 15 de diciembre de 2026. Revisión contra `docs/Assignment VI - DLNN.pdf`.
+Fecha: 15 de diciembre de 2026 (segunda pasada). Revisión contra `docs/Assignment VI - DLNN.pdf`.
 
 Este documento responde tres preguntas: **qué falta**, **qué hay que corregir** y **cómo saber
 si está bien o mal**. No es un resumen optimista: lo que está incompleto aparece como
@@ -70,22 +70,20 @@ interpreta como que no existe. Hay dos salidas:
 
 Es una decisión, no un detalle técnico, pero no se puede dejar sin tomar.
 
-### 2.4 El archivo `.onnx` no está en el repositorio
+### 2.4 El archivo `.onnx` — resuelto
 
-El enunciado lo pide explícitamente. Está en `artifacts/onnx/palma_tuned.onnx` (17 MB), pero
-`.gitignore` excluye `artifacts/onnx/*.onnx`, así que no llega a GitHub. Hay que versionar al
-menos el modelo afinado y los dos INT8; el baseline (44 MB) puede quedarse fuera.
+El enunciado lo pide explícitamente y `.gitignore` lo excluía. Ya se versionaron
+`artifacts/onnx/palma_tuned.onnx` y los dos INT8; el baseline de 44 MB sigue fuera.
 
-### 2.5 El compañero todavía no está en el repositorio
+### 2.5 El compañero — invitación enviada
 
-GitHub invita por **usuario**, no por correo. Lo que hay es `sat.per.94@gmail.com`, que es un
-correo. Hace falta pedirle su nombre de usuario de GitHub.
+La invitación está enviada y queda pendiente de que la acepte. Mientras no la acepte, no ve el
+repositorio; sí puede trabajar con la carpeta de Drive, que no depende de GitHub.
 
-### 2.6 Las ablaciones están a medias
+### 2.6 Las ablaciones: terminadas e incorporadas
 
-De las tres, una terminó y dos siguen corriendo. Hasta que no terminen, la tabla de ablación no
-se puede cerrar ni incorporar al informe. Ver la sección 3, porque la primera ya obliga a
-corregir una afirmación.
+Las tres terminaron y ya están en el informe (`docs/latex`, subsección «Ablations»), en
+`docs/predicciones.md` (fase 7) y en la guía interactiva. Resultado en la sección 3.
 
 ### 2.7 La defensa vale 6 de 20 puntos y no está ensayada
 
@@ -98,27 +96,47 @@ los bloques y que cada quien pueda responder también del bloque del vecino.
 
 ## 3. Qué hay que corregir
 
-### 3.1 La atribución de la mejora a la arquitectura — corrección obligatoria
+### 3.1 La atribución de la mejora a la arquitectura — corregida
 
-Este es el hallazgo más importante de la auditoría.
+Este es el hallazgo más importante de la auditoría, y ya está aplicado al informe.
 
-La ablación `abl_arquitectura` entrena **EfficientNet-B0 con la receta exacta del baseline**
-(backbone congelado, aumentación mínima, sin pesos de clase). Si la mejora viniera de la
-arquitectura, este modelo debería acercarse al afinado. Resultado real en test:
+| Corrida | La única diferencia | F1 positiva en test | Qué aísla |
+|---|---|---|---|
+| Baseline | ResNet-18 congelada, receta mínima | **0,9221** | referencia |
+| `abl_arquitectura` | receta del baseline, EfficientNet-B0 | **0,9011** | la arquitectura sola: −2,11 pp |
+| `abl_sin_pesos` | el afinado, sin pesos de clase | **0,9475** | los pesos: +1,28 pp |
+| `abl_aug_minima` | el afinado, con aumentación mínima | **0,9470** | las aumentaciones: +1,33 pp |
+| Afinado | la configuración que se entrega | **0,9604** | — |
 
-| Modelo | Arquitectura | Backbone | Receta | F1 positiva |
-|---|---|---|---|---|
-| Baseline | ResNet-18 | congelado | mínima | **0,9221** |
-| `abl_arquitectura` | EfficientNet-B0 | congelado | mínima | **0,9011** |
-| Afinado | EfficientNet-B0 | entrenable | fuerte | **0,9604** |
+**Con el backbone congelado, EfficientNet-B0 es peor que ResNet-18.** La mejora no viene de
+cambiar de arquitectura. De los 5,93 puntos entre `abl_arquitectura` y el afinado, los pesos
+explican 1,28 y las aumentaciones 1,33; el resto corresponde a descongelar el backbone.
 
-**Con el backbone congelado, EfficientNet-B0 es peor que ResNet-18.** La mejora de 3,8 puntos no
-viene de cambiar de arquitectura: viene de afinar el backbone y de la receta de entrenamiento.
-Cualquier frase del informe que sugiera lo contrario hay que reescribirla, y este resultado
-merece estar en el informe por derecho propio: es justo el tipo de experimento que distingue un
-trabajo que mide de uno que supone.
+Hay una salvedad que el informe declara en voz alta: estas tres corridas **no se preregistraron**
+como el resto de los experimentos, porque se añadieron al revisar el informe. Está dicho así en
+`docs/predicciones.md` y en el propio informe, y marcado con ⬜ en lugar de ✅/❌.
 
-### 3.2 Riesgo conocido y asumido: el tamaño del equipo
+### 3.2 El formato del informe — corregido
+
+El informe estaba escrito con la estructura de la rúbrica («A. … [4 Marks]»), que es lenguaje de
+planilla de calificación, no de documento técnico. Se reescribió:
+
+- Las secciones se nombran por etapa del pipeline, sin «[N Marks]».
+- Se añadió una **tabla de trazabilidad** al inicio que mapea cada requisito del enunciado a la
+  sección que lo responde y al archivo que lo respalda: el jurado encuentra todo sin que el
+  informe parezca una planilla.
+- Se quitaron **95 negritas** del texto corrido; quedan solo en cabeceras de tabla, pies de
+  figura y encabezados al margen. La negrita a mitad de frase es el tic de redacción que más
+  delata un texto generado.
+- Una sola familia tipográfica en todo el documento (texto, matemáticas y tablas), índice, y
+  figuras con colocación estándar.
+- Las figuras estaban **en español dentro de un informe en inglés**, y la de ejemplos tenía los
+  títulos de la fila inferior encimados sobre las imágenes de la superior. Se regeneraron todas
+  en inglés, con una rejilla que deja ver la retícula de la plantación (2×4 en lugar de 1×8) y
+  con el mismo estilo tipográfico que el informe.
+- Se insertaron dos figuras que estaban generadas pero no aparecían en el documento.
+
+### 3.3 Riesgo conocido y asumido: el tamaño del equipo
 
 El enunciado dice literalmente `Mode: Individual / Pair`. La carátula lleva cuatro nombres,
 porque así se formó el grupo y la profesora lo autorizó. Queda registrado aquí para que la

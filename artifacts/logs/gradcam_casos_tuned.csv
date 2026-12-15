@@ -1,9 +1,9 @@
 caso,path,original_id,etiqueta,prediccion,prob_con_palma,score_anotador,anio,cam_mass_on_edges,edge_pixel_fraction,edge_focus_ratio,cam_concentration
-verdaderos_positivos,leaderboard_holdout_data\img_041952018.jpg,img_041952018.jpg,con_palma,con_palma,0.999,1.0,2018,0.1414,0.1494,0.947,0.1551
+verdaderos_positivos,leaderboard_holdout_data\img_041952018.jpg,img_041952018.jpg,con_palma,con_palma,0.999,1.0,2018,0.1414,0.1494,0.947,0.1552
 verdaderos_positivos,leaderboard_test_data\img_06091.jpg,img_060912018.jpg,con_palma,con_palma,0.9989,1.0,2018,0.1445,0.1499,0.964,0.1463
-falsos_negativos,leaderboard_holdout_data\img_071772018.jpg,img_071772018.jpg,con_palma,sin_palma,0.178,0.6012,2018,0.2025,0.15,1.35,0.5627
+falsos_negativos,leaderboard_holdout_data\img_071772018.jpg,img_071772018.jpg,con_palma,sin_palma,0.178,0.6012,2018,0.2024,0.15,1.35,0.5624
 falsos_negativos,leaderboard_test_data\img_03612.jpg,img_036122018.jpg,con_palma,sin_palma,0.2045,0.4107,2018,0.2174,0.15,1.45,0.7408
 falsos_positivos,train_images\img_07494.jpg,img_074942017.jpg,sin_palma,con_palma,0.9977,0.6129,2017,0.1478,0.1498,0.986,0.1248
 falsos_positivos,leaderboard_test_data\img_06562.jpg,img_065622018.jpg,sin_palma,con_palma,0.994,0.6005,2018,0.156,0.1496,1.043,0.1661
 baja_confianza,leaderboard_test_data\img_02319.jpg,img_023192018.jpg,con_palma,con_palma,0.8727,0.8094,2018,0.127,0.1499,0.847,0.1697
-baja_confianza,train_images\img_07631.jpg,img_076312017.jpg,sin_palma,con_palma,0.8745,1.0,2017,0.1368,0.1499,0.913,0.1707
+baja_confianza,train_images\img_07631.jpg,img_076312017.jpg,sin_palma,con_palma,0.8745,1.0,2017,0.1368,0.1499,0.913,0.1708

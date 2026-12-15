@@ -23,6 +23,7 @@ from src.data.dataset import OilPalmDataset
 from src.data.transforms import build_transforms
 from src.gradcam.gradcam import GradCAM, gradcam_functional, overlay_heatmap
 from src.models.factory import feature_module
+from src.utils.plotting import apply_report_style
 from src.utils.common import ensure_dir, get_logger, load_config, resolve, save_json, set_seed
 from scripts.export_onnx import load_trained
 
@@ -77,6 +78,7 @@ def main() -> None:
     parser.add_argument("--experiment", default="tuned", choices=["baseline", "tuned"])
     parser.add_argument("--quant-samples", type=int, default=200, help="Imágenes para el análisis cuantitativo")
     args = parser.parse_args()
+    apply_report_style()
 
     cfg = load_config()
     set_seed(cfg["seed"])
@@ -165,18 +167,28 @@ def main() -> None:
     # Figura con los cuatro casos exigidos.
     out_dir = ensure_dir("reports/figures")
     show = [p for p in panels if p[0] in ("verdaderos_positivos", "falsos_negativos", "falsos_positivos")][:6]
-    fig, axes = plt.subplots(2, len(show), figsize=(3.0 * len(show), 6.4), constrained_layout=True)
+    # Rótulos en inglés: la figura se inserta en el informe en inglés.
+    caso_en = {"verdaderos_positivos": "true positive",
+               "falsos_negativos": "false negative",
+               "falsos_positivos": "false positive",
+               "baja_confianza": "low confidence"}
+    clase_en = {0: "no_palm", 1: "palm"}
+    fig, axes = plt.subplots(2, len(show), figsize=(2.9 * len(show), 6.6), constrained_layout=True)
     for col, (case_name, original, cam, blended, row) in enumerate(show):
         axes[0, col].imshow(original)
         axes[0, col].set_title(
-            f"{case_name}\nreal: {CLASS_NAMES[int(row.label)]} · pred: {CLASS_NAMES[int(row.pred)]}\n"
-            f"p(con_palma)={row.prob:.3f}", fontsize=8)
+            f"{caso_en.get(case_name, case_name)}\n"
+            f"actual: {clase_en[int(row.label)]} · predicted: {clase_en[int(row.pred)]}\n"
+            f"p(palm) = {row.prob:.3f}", fontsize=8)
         axes[0, col].axis("off")
-        axes[1, col].imshow(blended)
-        axes[1, col].set_title("Grad-CAM (clase con_palma)", fontsize=8)
+        im = axes[1, col].imshow(blended)
+        axes[1, col].set_title("Grad-CAM for class palm", fontsize=8)
         axes[1, col].axis("off")
-    fig.suptitle(f"Grad-CAM sobre la última capa convolucional ({exp_cfg['arch']})", fontsize=12)
-    fig.savefig(out_dir / f"gradcam_casos_{args.experiment}.png", dpi=150)
+    fig.suptitle(
+        f"Grad-CAM on the final convolutional feature map ({exp_cfg['arch']})\n"
+        "top row: input tile · bottom row: heat map overlaid (red = raises the palm logit)",
+        fontsize=10)
+    fig.savefig(out_dir / f"gradcam_casos_{args.experiment}.png")
     plt.close(fig)
 
     frame = pd.DataFrame(records)

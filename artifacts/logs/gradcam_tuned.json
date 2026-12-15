@@ -16,7 +16,7 @@
       "cam_mass_on_edges": 0.1414,
       "edge_pixel_fraction": 0.1494,
       "edge_focus_ratio": 0.947,
-      "cam_concentration": 0.1551
+      "cam_concentration": 0.1552
     },
     {
       "caso": "verdaderos_positivos",
@@ -41,10 +41,10 @@
       "prob_con_palma": 0.178,
       "score_anotador": 0.6012,
       "anio": 2018,
-      "cam_mass_on_edges": 0.2025,
+      "cam_mass_on_edges": 0.2024,
       "edge_pixel_fraction": 0.15,
       "edge_focus_ratio": 1.35,
-      "cam_concentration": 0.5627
+      "cam_concentration": 0.5624
     },
     {
       "caso": "falsos_negativos",
@@ -114,12 +114,12 @@
       "cam_mass_on_edges": 0.1368,
       "edge_pixel_fraction": 0.1499,
       "edge_focus_ratio": 0.913,
-      "cam_concentration": 0.1707
+      "cam_concentration": 0.1708
     }
   ],
   "cross_check_hooks_vs_functional": {
     "max_abs_diff_hooks_vs_funcional": 0.0,
-    "correlacion": 0.9999999999999999
+    "correlacion": 1.0
   },
   "quantitative_by_outcome": {
     "('edge_focus_ratio', 'mean')": {
