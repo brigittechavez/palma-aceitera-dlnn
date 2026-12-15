@@ -30,7 +30,7 @@ def score_bucket(scores: np.ndarray) -> np.ndarray:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Entrena un experimento del proyecto")
-    parser.add_argument("--experiment", default="tuned", choices=["baseline", "tuned"])
+    parser.add_argument("--experiment", default="tuned", help="baseline, tuned o una ablación (ver configs/config.yaml)")
     parser.add_argument("--epochs", type=int, default=None, help="Sobrescribe max_epochs")
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--limit-train", type=int, default=None, help="Submuestra el train (pruebas rápidas)")

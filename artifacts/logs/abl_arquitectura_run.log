@@ -1,0 +1,21 @@
+12:49:48 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+12:49:48 | INFO | Datos: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+12:49:49 | INFO | Modelo efficientnet_b0 | parámetros: {'total': 4010110, 'trainable': 2562, 'frozen': 4007548}
+12:49:50 | INFO | [abl_arquitectura] entrenando 30 épocas | AMP=True | 216 batches/época
+12:51:03 | INFO | [abl_arquitectura] época 01 | loss 0.1553 | val_loss 0.1053 | val_acc 0.9665 | val_f1_pos 0.8328 | val_pr_auc 0.9065 | 286 img/s
+12:51:41 | INFO | [abl_arquitectura] época 02 | loss 0.0974 | val_loss 0.0908 | val_acc 0.9701 | val_f1_pos 0.8504 | val_pr_auc 0.9253 | 670 img/s
+12:52:16 | INFO | [abl_arquitectura] época 03 | loss 0.0821 | val_loss 0.0785 | val_acc 0.9748 | val_f1_pos 0.8768 | val_pr_auc 0.9412 | 781 img/s
+12:53:12 | INFO | [abl_arquitectura] época 04 | loss 0.0765 | val_loss 0.0799 | val_acc 0.9722 | val_f1_pos 0.8725 | val_pr_auc 0.9465 | 402 img/s
+12:53:49 | INFO | [abl_arquitectura] época 05 | loss 0.0729 | val_loss 0.0739 | val_acc 0.9765 | val_f1_pos 0.8860 | val_pr_auc 0.9457 | 694 img/s
+12:54:23 | INFO | [abl_arquitectura] época 06 | loss 0.0704 | val_loss 0.0687 | val_acc 0.9779 | val_f1_pos 0.8959 | val_pr_auc 0.9532 | 775 img/s
+12:54:57 | INFO | [abl_arquitectura] época 07 | loss 0.0685 | val_loss 0.0717 | val_acc 0.9742 | val_f1_pos 0.8723 | val_pr_auc 0.9496 | 775 img/s
+12:55:31 | INFO | [abl_arquitectura] época 08 | loss 0.0695 | val_loss 0.0643 | val_acc 0.9772 | val_f1_pos 0.8896 | val_pr_auc 0.9573 | 762 img/s
+12:56:06 | INFO | [abl_arquitectura] época 09 | loss 0.0677 | val_loss 0.0730 | val_acc 0.9745 | val_f1_pos 0.8738 | val_pr_auc 0.9486 | 749 img/s
+12:56:41 | INFO | [abl_arquitectura] época 10 | loss 0.0655 | val_loss 0.0722 | val_acc 0.9755 | val_f1_pos 0.8809 | val_pr_auc 0.9480 | 750 img/s
+12:57:15 | INFO | [abl_arquitectura] época 11 | loss 0.0615 | val_loss 0.0649 | val_acc 0.9772 | val_f1_pos 0.8921 | val_pr_auc 0.9569 | 784 img/s
+12:57:42 | INFO | [abl_arquitectura] época 12 | loss 0.0629 | val_loss 0.0680 | val_acc 0.9769 | val_f1_pos 0.8892 | val_pr_auc 0.9527 | 889 img/s
+12:57:42 | INFO | [abl_arquitectura] parada temprana en la época 12 (mejor: 6, val_f1_pos=0.8959)
+12:57:42 | INFO | [abl_arquitectura] terminado en 472 s. Checkpoint: abl_arquitectura_best.pt (15.59 MB)
+12:57:53 | INFO | Umbral elegido en validación: 0.4654 (F1 pos 0.9000, frente a 0.8959 con 0.5)
+12:58:07 | INFO | TEST con umbral 0.465 -> acc 0.9781 | F1 pos 0.9011 | F1 macro 0.9444 | PR-AUC 0.9558
+12:58:07 | INFO | Resultados guardados. Predicciones de test en C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\artifacts\logs\abl_arquitectura_test_predictions.csv

@@ -16,6 +16,10 @@ data/processed/
 artifacts/checkpoints/
 artifacts/onnx/*.onnx
 artifacts/quant/*.onnx
+# ...salvo los modelos que el enunciado pide entregar:
+!artifacts/onnx/palma_tuned.onnx
+!artifacts/quant/tuned_int8_dynamic.onnx
+!artifacts/quant/tuned_int8_static.onnx
 
 # Credenciales
 kaggle.json

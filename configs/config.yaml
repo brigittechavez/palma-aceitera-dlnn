@@ -63,6 +63,46 @@ experiments:
       weight_decay: 1.0e-2
     scheduler: {name: cosine, warmup_epochs: 1}
 
+  # --- Ablaciones -----------------------------------------------------------
+  # baseline y tuned difieren en ocho cosas a la vez, así que su diferencia no
+  # atribuye el mérito a ninguna. Cada ablación cambia UNA sola cosa respecto de
+  # tuned (o respecto de baseline, en el caso de la arquitectura).
+  abl_arquitectura:                        # = receta del baseline, pero EfficientNet-B0
+    arch: efficientnet_b0
+    pretrained: true
+    freeze_backbone: true
+    head: {type: linear, dropout: 0.0}
+    augment: minimal
+    imbalance: none
+    loss: {label_smoothing: 0.0}
+    optimizer: {name: adam, lr: 1.0e-3, weight_decay: 0.0}
+    scheduler: {name: step, step_size: 10, gamma: 0.1}
+
+  abl_sin_pesos:                           # = tuned, pero sin pesos de clase
+    arch: efficientnet_b0
+    pretrained: true
+    freeze_backbone: false
+    head: {type: mlp, hidden: 256, dropout: 0.3}
+    augment: strong
+    augment_params:
+      color_jitter: {brightness: 0.2, contrast: 0.2, saturation: 0.1, hue: 0.0}
+      haze_p: 0.2
+      random_erasing_p: 0.1
+    imbalance: none
+    loss: {label_smoothing: 0.05}
+    optimizer: {name: adamw, lr_backbone: 3.0e-4, lr_head: 3.0e-3, weight_decay: 1.0e-2}
+    scheduler: {name: cosine, warmup_epochs: 1}
+
+  abl_aug_minima:                          # = tuned, pero sin las augmentaciones propias
+    arch: efficientnet_b0
+    pretrained: true
+    freeze_backbone: false
+    head: {type: mlp, hidden: 256, dropout: 0.3}
+    augment: minimal
+    loss: {label_smoothing: 0.05}
+    optimizer: {name: adamw, lr_backbone: 3.0e-4, lr_head: 3.0e-3, weight_decay: 1.0e-2}
+    scheduler: {name: cosine, warmup_epochs: 1}
+
 export:
   onnx_path: artifacts/onnx/palma_tuned.onnx
   opset: 17
