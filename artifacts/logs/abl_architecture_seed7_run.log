@@ -1,0 +1,7 @@
+15:58:48 | INFO | Run: abl_architecture_seed7 (seed 7) -- Baseline recipe with the EfficientNet-B0 backbone (isolates the architecture)
+15:58:48 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+15:58:48 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+15:58:48 | INFO | Model efficientnet_b0 | parameters: {'total': 4010110, 'trainable': 2562, 'frozen': 4007548}
+16:06:05 | INFO | Threshold selected on validation: 0.4880 (F1 pos 0.9016 vs 0.8998 at 0.5)
+16:06:21 | INFO | TEST at threshold 0.488 -> acc 0.9787 | F1 pos 0.9023 | F1 macro 0.9452 | PR-AUC 0.9588
+16:06:21 | INFO | Results saved; test predictions written to abl_architecture_seed7_test_predictions.csv

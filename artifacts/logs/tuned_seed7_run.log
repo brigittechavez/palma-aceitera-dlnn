@@ -1,0 +1,8 @@
+15:47:43 | INFO | Run: tuned_seed7 (seed 7) -- Fully fine-tuned EfficientNet-B0, MLP head, domain-specific augmentation
+15:47:43 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+15:47:43 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+15:47:43 | INFO | Class weights: [0.5623, 4.5111]
+15:47:43 | INFO | Model efficientnet_b0 | parameters: {'total': 4335998, 'trainable': 4335998, 'frozen': 0}
+15:58:24 | INFO | Threshold selected on validation: 0.9556 (F1 pos 0.9594 vs 0.9343 at 0.5)
+15:58:40 | INFO | TEST at threshold 0.956 -> acc 0.9892 | F1 pos 0.9506 | F1 macro 0.9723 | PR-AUC 0.9890
+15:58:40 | INFO | Results saved; test predictions written to tuned_seed7_test_predictions.csv

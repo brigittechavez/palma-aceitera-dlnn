@@ -1,19 +1,19 @@
-"""Fase 4: Grad-CAM implementado desde cero.
+"""Grad-CAM implemented from first principles.
 
-Grad-CAM (Selvaraju et al., 2017) explica la puntuación de una clase ``c`` resaltando las
-regiones del mapa de características que más la aumentan.
+Grad-CAM (Selvaraju et al., 2017) explains the score of a class ``c`` by highlighting the
+regions of a feature map that increase it the most.
 
-El peso de importancia de cada canal ``k`` es el promedio espacial de los gradientes de la
-puntuación de la clase respecto a ese mapa:
+The importance weight of each channel ``k`` is the spatial average of the gradient of
+the class score with respect to that feature map:
 
     alpha_k^c = (1 / Z) * sum_i sum_j  d y^c / d A^k_ij
 
-y el mapa final es la combinación lineal de los mapas con esos pesos, pasada por ReLU:
+and the final map is the weighted combination of the feature maps, passed through a ReLU:
 
     L^c = ReLU( sum_k alpha_k^c * A^k )
 
-La ReLU final se queda solo con lo que *apoya* la clase: los valores negativos
-corresponden a evidencia a favor de otras clases.
+The final ReLU keeps only the evidence that *supports* the class; negative values
+correspond to evidence for other classes.
 """
 from __future__ import annotations
 
@@ -25,17 +25,17 @@ from torch import nn
 
 
 class GradCAM:
-    """Calcula mapas Grad-CAM sobre una capa objetivo mediante hooks.
+    """Compute Grad-CAM maps on a target layer through forward hooks.
 
     Args:
-        model: red ya entrenada.
-        target_layer: módulo cuya salida se usa como mapa de características ``A``.
-            Debe ser la última capa convolucional (o el último bloque), porque conserva
-            la información espacial con la mayor carga semántica.
+        model: trained network.
+        target_layer: module whose output is used as the feature map ``A``. It should be
+            the last convolutional layer (or block), which retains spatial information
+            with the highest semantic content.
 
-    Ejemplo:
+    Example:
         >>> cam = GradCAM(model, model.layer4)
-        >>> heatmap = cam(batch, class_index=1)
+        >>> heatmap, logits = cam(batch, class_index=1)
         >>> cam.close()
     """
 
@@ -47,11 +47,11 @@ class GradCAM:
         self._handles: list[Any] = [target_layer.register_forward_hook(self._save_activation)]
 
     def _save_activation(self, module: nn.Module, inputs: Any, output: torch.Tensor) -> None:
-        """Guarda el mapa de características A y engancha la captura de su gradiente.
+        """Store the feature map ``A`` and attach a hook that captures its gradient.
 
-        Se registra el hook sobre el propio tensor de salida en vez de usar
-        ``register_full_backward_hook`` sobre el módulo: así se captura exactamente
-        dA^k, sin depender de que la entrada del módulo requiera gradiente.
+        The hook is registered on the output tensor itself rather than through
+        ``register_full_backward_hook`` on the module, so that exactly ``dA^k`` is
+        captured regardless of whether the module input requires a gradient.
         """
         self.activations = output.detach()
         if output.requires_grad:
@@ -63,21 +63,22 @@ class GradCAM:
     def __call__(
         self, images: torch.Tensor, class_index: int | torch.Tensor | None = None, normalize: bool = True
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Genera el mapa de calor para el lote dado.
+        """Compute the heatmaps for a batch.
 
         Args:
-            images: tensor ``(N, 3, H, W)`` ya normalizado.
-            class_index: clase a explicar. ``None`` usa la clase predicha de cada imagen.
-            normalize: escala cada mapa a [0, 1] para poder superponerlo.
+            images: normalised tensor of shape ``(N, 3, H, W)``.
+            class_index: class to explain. ``None`` explains the predicted class of
+                each image.
+            normalize: rescale each map to [0, 1] so that it can be overlaid.
 
         Returns:
-            ``(mapas, logits)`` donde ``mapas`` tiene forma ``(N, H, W)``.
+            ``(maps, logits)`` where ``maps`` has shape ``(N, H, W)``.
         """
         self.model.eval()
         self.model.zero_grad(set_to_none=True)
-        # Grad-CAM necesita gradientes respecto a las activaciones intermedias, así que
-        # aquí NO se usa torch.no_grad(). Se habilita el grafo aunque los pesos estuvieran
-        # congelados, porque el gradiente que interesa es el de la activación, no el del peso.
+        # Grad-CAM needs gradients with respect to intermediate activations, so
+        # torch.no_grad() must NOT be used here. The graph is enabled even if the weights
+        # are frozen, because the gradient of interest is that of the activation.
         self.activations = self.gradients = None
         with torch.enable_grad():
             images = images.clone().detach().requires_grad_(True)
@@ -90,13 +91,13 @@ class GradCAM:
             else:
                 targets = class_index.to(logits.device)
 
-            # Suma de las puntuaciones y^c del lote: como cada muestra solo influye en su
-            # propia activación, un único backward produce los gradientes de todas.
+            # Sum of the batch scores y^c: each sample only influences its own activation,
+            # so a single backward pass yields the gradients of all samples.
             score = logits.gather(1, targets.unsqueeze(1)).sum()
             score.backward()
 
-        assert self.activations is not None and self.gradients is not None, "Los hooks no capturaron nada"
-        # alpha_k^c: promedio espacial del gradiente (global average pooling sobre i, j)
+        assert self.activations is not None and self.gradients is not None, "The hooks captured nothing"
+        # alpha_k^c: spatial mean of the gradient (global average pooling over i, j).
         weights = self.gradients.mean(dim=(2, 3), keepdim=True)
         cam = torch.relu((weights * self.activations).sum(dim=1))
 
@@ -113,7 +114,7 @@ class GradCAM:
         return cam_np, logits.detach().cpu().numpy()
 
     def close(self) -> None:
-        """Quita los hooks. Imprescindible antes de exportar o servir el modelo."""
+        """Remove the hooks. Required before exporting or serving the model."""
         for handle in self._handles:
             handle.remove()
         self._handles = []
@@ -128,11 +129,20 @@ class GradCAM:
 def gradcam_functional(
     model: nn.Module, target_layer: nn.Module, images: torch.Tensor, class_index: int | None = None
 ) -> np.ndarray:
-    """Variante sin hooks persistentes, pensada para la API.
+    """Stateless Grad-CAM variant intended for the API.
 
-    Registra los hooks, calcula y los retira en el mismo llamado. Es más segura cuando
-    varias peticiones concurrentes comparten el mismo objeto modelo, porque no deja estado
-    colgado entre llamadas.
+    Registers the hooks, computes the maps and removes the hooks within a single call.
+    This is safer when concurrent requests share the same model object, because no
+    state is left attached between calls.
+
+    Args:
+        model: trained network.
+        target_layer: feature module to explain.
+        images: normalised tensor of shape ``(N, 3, H, W)``.
+        class_index: class to explain; ``None`` uses the predicted class.
+
+    Returns:
+        Normalised maps of shape ``(N, H, W)``.
     """
     with GradCAM(model, target_layer) as cam:
         maps, _ = cam(images, class_index)
@@ -140,15 +150,15 @@ def gradcam_functional(
 
 
 def overlay_heatmap(image_rgb: np.ndarray, cam: np.ndarray, alpha: float = 0.45) -> np.ndarray:
-    """Superpone el mapa de calor sobre la imagen original.
+    """Blend the heatmap over the original image.
 
     Args:
-        image_rgb: imagen ``(H, W, 3)`` en uint8 o float en [0, 1].
-        cam: mapa ``(H, W)`` en [0, 1].
-        alpha: peso del mapa en la mezcla.
+        image_rgb: image of shape ``(H, W, 3)``, uint8 or float in [0, 1].
+        cam: map of shape ``(H, W)`` in [0, 1].
+        alpha: weight of the heatmap in the blend.
 
     Returns:
-        Imagen ``(H, W, 3)`` uint8 lista para guardar o enviar en base64.
+        ``(H, W, 3)`` uint8 image, ready to be saved or base64-encoded.
     """
     import cv2
 
@@ -160,10 +170,17 @@ def overlay_heatmap(image_rgb: np.ndarray, cam: np.ndarray, alpha: float = 0.45)
 
 
 def cam_mass_in_mask(cam: np.ndarray, mask: np.ndarray) -> float:
-    """Fracción de la "energía" del mapa que cae dentro de una máscara.
+    """Fraction of the heatmap's total mass that falls inside a mask.
 
-    Sirve para cuantificar si el modelo mira una región semánticamente válida en vez de
-    juzgarlo solo a ojo.
+    Quantifies whether the model attends to a semantically valid region instead of
+    relying on visual inspection alone.
+
+    Args:
+        cam: heatmap of shape ``(H, W)``.
+        mask: boolean or 0/1 mask of the same shape.
+
+    Returns:
+        Fraction in [0, 1]; 0 if the map is empty.
     """
     total = float(cam.sum())
     return float(cam[mask.astype(bool)].sum() / total) if total else 0.0

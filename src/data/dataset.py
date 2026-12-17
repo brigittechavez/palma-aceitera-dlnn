@@ -1,9 +1,10 @@
-"""Dataset propio de PyTorch para el conjunto WiDS 2019 de palma aceitera."""
+"""PyTorch dataset for the WiDS Datathon 2019 oil palm imagery."""
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import torch
 from PIL import Image
@@ -14,18 +15,19 @@ from src.utils.common import load_config, resolve
 
 
 class OilPalmDataset(Dataset):
-    """Lee las baldosas satelitales listadas en el manifiesto de splits.
+    """Satellite tiles listed in the split manifest.
 
-    El manifiesto (``data/splits/split_manifest.csv``) es la única fuente de verdad: fija
-    qué imagen pertenece a qué conjunto, de modo que el split es reproducible y auditable
-    sin depender del orden del sistema de archivos.
+    The manifest (``data/splits/split_manifest.csv``) is the single source of truth for
+    split membership, so the partition is reproducible and auditable and never depends
+    on file-system ordering.
 
     Args:
-        manifest: ruta del CSV de splits.
-        raw_root: carpeta raíz de las imágenes.
-        split: ``"train"``, ``"val"`` o ``"test"``; ``None`` carga todo.
-        transform: transformaciones a aplicar al tensor de la imagen.
-        min_score: descarta filas con confianza de anotador menor al umbral (solo útil en train).
+        manifest: path of the split CSV.
+        raw_root: root folder of the images.
+        split: ``"train"``, ``"val"`` or ``"test"``; ``None`` loads every row.
+        transform: transform applied to the image tensor.
+        min_score: drop rows whose annotator agreement score is below this value
+            (intended for the training split only).
     """
 
     def __init__(
@@ -55,27 +57,25 @@ class OilPalmDataset(Dataset):
         path = self.raw_root / self.paths[index]
         try:
             image = decode_image(str(path), mode="RGB")
-        except Exception:  # pragma: no cover - respaldo para JPEG poco comunes
-            image = torch.from_numpy(
-                __import__("numpy").asarray(Image.open(path).convert("RGB"))
-            ).permute(2, 0, 1)
+        except Exception:  # pragma: no cover - fallback for uncommon JPEG variants
+            image = torch.from_numpy(np.asarray(Image.open(path).convert("RGB"))).permute(2, 0, 1)
         if self.transform is not None:
             image = self.transform(image)
         return image, int(self.labels[index])
 
     @property
     def class_counts(self) -> dict[int, int]:
-        """Número de imágenes por clase."""
+        """Number of images per class index."""
         return {int(k): int(v) for k, v in pd.Series(self.labels).value_counts().items()}
 
     def class_weights(self) -> torch.Tensor:
-        """Pesos inversamente proporcionales a la frecuencia, para la CrossEntropy."""
+        """Inverse-frequency class weights for the cross-entropy loss."""
         counts = pd.Series(self.labels).value_counts().sort_index().to_numpy()
         weights = counts.sum() / (len(counts) * counts)
         return torch.tensor(weights, dtype=torch.float32)
 
     def sampler(self) -> WeightedRandomSampler:
-        """Muestreador que equilibra las clases dentro de cada época."""
+        """Sampler that balances the classes within each epoch."""
         counts = pd.Series(self.labels).value_counts().sort_index().to_numpy()
         per_sample = (1.0 / counts)[self.labels]
         return WeightedRandomSampler(per_sample.tolist(), num_samples=len(self), replacement=True)
@@ -90,11 +90,21 @@ def build_dataloader(
     num_workers: int | None = None,
     persistent: bool | None = None,
 ) -> DataLoader:
-    """Crea un DataLoader con los parámetros de rendimiento del config.
+    """Create a DataLoader with the performance settings of the configuration.
 
-    ``num_workers`` y ``persistent`` permiten sobrescribir el config: los DataLoaders de
-    validación y test usan menos procesos, porque cada proceso trabajador importa torch y
-    en un equipo con poca RAM libre tener tres loaders persistentes a la vez la agota.
+    Args:
+        dataset: dataset to wrap.
+        loader_cfg: the ``loader`` section of the configuration.
+        shuffle: shuffle every epoch (ignored when ``sampler`` is given).
+        sampler: optional sampler, e.g. :meth:`OilPalmDataset.sampler`.
+        drop_last: drop the last incomplete batch.
+        num_workers: override ``loader_cfg["num_workers"]``. Evaluation loaders use
+            fewer workers because each worker process imports torch, and several
+            persistent loaders alive at once can exhaust host memory.
+        persistent: override ``loader_cfg["persistent_workers"]``.
+
+    Returns:
+        The configured DataLoader.
     """
     workers = int(loader_cfg["num_workers"] if num_workers is None else num_workers)
     keep_alive = loader_cfg.get("persistent_workers", False) if persistent is None else persistent
@@ -112,7 +122,16 @@ def build_dataloader(
 
 
 def build_splits(cfg: dict | None = None, augment: str = "minimal", params: dict | None = None):
-    """Devuelve los tres datasets (train/val/test) ya con sus transformaciones."""
+    """Return the train, validation and test datasets with their transforms attached.
+
+    Args:
+        cfg: full configuration; loaded from disk when ``None``.
+        augment: training augmentation policy (``"minimal"`` or ``"strong"``).
+        params: parameters of the strong augmentation policy.
+
+    Returns:
+        Tuple ``(train, val, test)`` of :class:`OilPalmDataset`.
+    """
     from src.data.transforms import build_transforms
 
     cfg = cfg or load_config()

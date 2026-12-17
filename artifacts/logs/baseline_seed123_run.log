@@ -1,0 +1,7 @@
+16:30:49 | INFO | Run: baseline_seed123 (seed 123) -- Frozen ResNet-18 feature extractor, linear head, minimal augmentation
+16:30:49 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+16:30:50 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+16:30:50 | INFO | Model resnet18 | parameters: {'total': 11177538, 'trainable': 1026, 'frozen': 11176512}
+16:41:50 | INFO | Threshold selected on validation: 0.4412 (F1 pos 0.9317 vs 0.9310 at 0.5)
+16:42:11 | INFO | TEST at threshold 0.441 -> acc 0.9821 | F1 pos 0.9183 | F1 macro 0.9541 | PR-AUC 0.9717
+16:42:11 | INFO | Results saved; test predictions written to baseline_seed123_test_predictions.csv

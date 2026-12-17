@@ -1,0 +1,8 @@
+15:27:16 | INFO | Run: abl_minimal_aug (seed 42) -- Tuned recipe with minimal augmentation (isolates the custom augmentations)
+15:27:16 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+15:27:16 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+15:27:16 | INFO | Class weights: [0.5623, 4.5111]
+15:27:16 | INFO | Model efficientnet_b0 | parameters: {'total': 4335998, 'trainable': 4335998, 'frozen': 0}
+15:41:57 | INFO | Threshold selected on validation: 0.4377 (F1 pos 0.9531 vs 0.9530 at 0.5)
+15:42:15 | INFO | TEST at threshold 0.438 -> acc 0.9889 | F1 pos 0.9496 | F1 macro 0.9717 | PR-AUC 0.9688
+15:42:15 | INFO | Results saved; test predictions written to abl_minimal_aug_test_predictions.csv

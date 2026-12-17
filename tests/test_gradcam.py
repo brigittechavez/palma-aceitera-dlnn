@@ -1,11 +1,13 @@
-"""Verifica la implementación propia de Grad-CAM.
+"""Tests of the Grad-CAM implementation.
 
-La prueba central es un experimento controlado: se entrena una CNN pequeña con imágenes
-donde la única evidencia de la clase positiva es un parche en una esquina conocida. Si
-Grad-CAM es correcto, su mapa debe concentrarse en esa esquina. Así se comprueba el
-comportamiento, no solo que el código corra sin error.
+The central test is a controlled experiment: a small CNN is trained on images in which
+the only evidence for the positive class is a patch in a known corner. If Grad-CAM is
+correct, its map must concentrate on that corner. This verifies behaviour, not merely
+that the code runs without error.
 """
 from __future__ import annotations
+
+import io
 
 import numpy as np
 import pytest
@@ -16,7 +18,7 @@ from src.gradcam.gradcam import GradCAM, cam_mass_in_mask, gradcam_functional, o
 
 
 class TinyCNN(nn.Module):
-    """CNN mínima con una capa de características identificable."""
+    """Minimal CNN with an identifiable feature block."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -31,8 +33,8 @@ class TinyCNN(nn.Module):
         return self.fc(self.pool(self.features(x)).flatten(1))
 
 
-def make_corner_dataset(n: int = 96, size: int = 32, seed: int = 0):
-    """Imágenes de ruido; la clase 1 lleva un parche brillante en la esquina superior izquierda."""
+def make_corner_dataset(n: int = 96, size: int = 32, seed: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
+    """Noise images; class 1 carries a bright patch in the top-left corner."""
     rng = np.random.default_rng(seed)
     images = rng.random((n, 3, size, size)).astype(np.float32) * 0.3
     labels = np.zeros(n, dtype=np.int64)
@@ -43,7 +45,7 @@ def make_corner_dataset(n: int = 96, size: int = 32, seed: int = 0):
 
 @pytest.fixture(scope="module")
 def trained_corner_model():
-    """Entrena la CNN hasta que distingue las clases con fiabilidad."""
+    """Train the CNN until it separates the two classes reliably."""
     torch.manual_seed(0)
     images, labels = make_corner_dataset()
     model = TinyCNN()
@@ -56,12 +58,12 @@ def trained_corner_model():
         optimizer.step()
     with torch.no_grad():
         accuracy = (model(images).argmax(1) == labels).float().mean().item()
-    assert accuracy > 0.95, f"El modelo de prueba no aprendió (accuracy {accuracy:.2f})"
+    assert accuracy > 0.95, f"The test model did not learn (accuracy {accuracy:.2f})"
     return model, images, labels
 
 
 def test_gradcam_localizes_the_evidence(trained_corner_model) -> None:
-    """El mapa debe concentrarse donde está el parche que define la clase."""
+    """The map must concentrate where the class-defining patch is."""
     model, images, labels = trained_corner_model
     positives = images[labels == 1][:8]
     with GradCAM(model, model.features) as cam_engine:
@@ -69,19 +71,20 @@ def test_gradcam_localizes_the_evidence(trained_corner_model) -> None:
 
     size = positives.shape[-1]
     mask = np.zeros((size, size), dtype=bool)
-    mask[: size // 4, : size // 4] = True  # la esquina con la evidencia
+    mask[: size // 4, : size // 4] = True  # the corner holding the evidence
     area_fraction = mask.mean()  # 1/16 = 0.0625
 
     masses = [cam_mass_in_mask(cam, mask) for cam in cams]
     mean_mass = float(np.mean(masses))
-    # Si el mapa fuera uniforme, la masa en la esquina sería igual a su área.
+    # For a uniform map, the mass in the corner would equal its area fraction.
     assert mean_mass > 4 * area_fraction, (
-        f"Grad-CAM no localiza la evidencia: {mean_mass:.3f} de masa en una región "
-        f"que ocupa {area_fraction:.3f} del área"
+        f"Grad-CAM does not localise the evidence: {mean_mass:.3f} of the mass in a region "
+        f"covering {area_fraction:.3f} of the image"
     )
 
 
 def test_gradcam_output_shape_and_range(trained_corner_model) -> None:
+    """Maps have the input's spatial shape and lie in [0, 1]."""
     model, images, _ = trained_corner_model
     with GradCAM(model, model.features) as cam_engine:
         cams, logits = cam_engine(images[:4], class_index=1)
@@ -91,7 +94,7 @@ def test_gradcam_output_shape_and_range(trained_corner_model) -> None:
 
 
 def test_functional_variant_matches_hooks(trained_corner_model) -> None:
-    """La variante usada por la API debe dar el mismo mapa que la de hooks."""
+    """The stateless variant used by the API must produce the same map as the hook-based one."""
     model, images, _ = trained_corner_model
     with GradCAM(model, model.features) as cam_engine:
         with_hooks, _ = cam_engine(images[:3], class_index=1)
@@ -100,21 +103,19 @@ def test_functional_variant_matches_hooks(trained_corner_model) -> None:
 
 
 def test_hooks_are_removed_after_close(trained_corner_model) -> None:
-    """Tras cerrar, el modelo no debe conservar hooks: si no, fallaría la exportación a ONNX."""
+    """After closing, no hook may remain on the model; otherwise ONNX export would be affected."""
     model, images, _ = trained_corner_model
     engine = GradCAM(model, model.features)
     engine(images[:2], class_index=1)
     engine.close()
     assert len(model.features._forward_hooks) == 0
     assert not getattr(model.features, "_full_backward_hooks", {})
-    # Y debe poder exportarse a ONNX sin que queden hooks interfiriendo.
-    import io
-
+    # The model must still export to ONNX with no hook interfering.
     torch.onnx.export(model, torch.randn(1, 3, 32, 32), io.BytesIO(), dynamo=False)
 
 
 def test_different_classes_give_different_maps(trained_corner_model) -> None:
-    """Explicar la clase 0 y la clase 1 no puede producir el mismo mapa."""
+    """Explaining class 0 and class 1 cannot produce the same map."""
     model, images, labels = trained_corner_model
     sample = images[labels == 1][:4]
     with GradCAM(model, model.features) as engine:
@@ -125,6 +126,7 @@ def test_different_classes_give_different_maps(trained_corner_model) -> None:
 
 
 def test_overlay_returns_valid_image() -> None:
+    """The overlay keeps the image shape and the uint8 dtype."""
     rng = np.random.default_rng(0)
     image = rng.integers(0, 256, (64, 64, 3), dtype=np.uint8)
     cam = rng.random((64, 64)).astype(np.float32)
@@ -133,6 +135,7 @@ def test_overlay_returns_valid_image() -> None:
 
 
 def test_cam_mass_in_mask_bounds() -> None:
+    """A uniform map places in each region a mass equal to its area fraction."""
     cam = np.ones((10, 10), dtype=np.float32)
     full = np.ones((10, 10), dtype=bool)
     half = np.zeros((10, 10), dtype=bool)

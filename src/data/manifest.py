@@ -1,14 +1,14 @@
-"""Fase 1, paso 2: detección de casi duplicados y split determinista train/val/test.
+"""Near-duplicate detection and deterministic train/validation/test split.
 
-Dos decisiones de diseño, ambas verificadas empíricamente (ver
-``artifacts/logs/inspeccion_dataset.json``):
+Two design decisions, both verified empirically (see
+``artifacts/logs/dataset_inspection.json``):
 
-1. El número del nombre **no** identifica el mismo lugar en 2017 y 2018: la correlación de
-   píxeles entre pares con el mismo número es ~0, igual que entre pares aleatorios. Por eso
-   no hace falta agrupar por "zona" (la hipótesis inicial quedó refutada).
-2. Sí puede haber baldosas solapadas o repetidas dentro del mismo año, así que se agrupan
-   los casi duplicados con pHash + union-find y el split se hace **por grupo**, nunca
-   partiendo un grupo entre dos conjuntos.
+1. The numeric part of a file name does **not** identify the same location in 2017 and
+   2018: the pixel correlation between same-number pairs is ~0, as for random pairs.
+   Grouping by "zone" is therefore unnecessary.
+2. Overlapping or repeated tiles can occur within the same year, so near duplicates are
+   grouped with pHash + union-find and the split is performed **by group**: a group is
+   never divided between two subsets.
 """
 from __future__ import annotations
 
@@ -25,7 +25,15 @@ LOGGER = get_logger(__name__)
 
 
 def compute_phashes(paths: list[str], raw_root: Path) -> np.ndarray:
-    """pHash de 64 bits de cada imagen, empaquetado como uint64."""
+    """Compute the 64-bit perceptual hash of every image.
+
+    Args:
+        paths: image paths relative to ``raw_root``.
+        raw_root: image root folder.
+
+    Returns:
+        Array of hashes packed as ``uint64``.
+    """
     import imagehash
 
     out = np.empty(len(paths), dtype=np.uint64)
@@ -39,34 +47,47 @@ def compute_phashes(paths: list[str], raw_root: Path) -> np.ndarray:
 
 
 def near_duplicate_pairs(hashes: np.ndarray, max_hamming: int, block: int = 2048) -> list[tuple[int, int]]:
-    """Pares (i, j), i < j, cuya distancia de Hamming entre pHashes es <= max_hamming."""
+    """Find all pairs ``(i, j)``, ``i < j``, whose pHash Hamming distance is ``<= max_hamming``.
+
+    The distance matrix is computed in row blocks to bound memory usage.
+
+    Args:
+        hashes: packed pHashes from :func:`compute_phashes`.
+        max_hamming: maximum Hamming distance that counts as a near duplicate.
+        block: number of rows per block.
+
+    Returns:
+        List of index pairs.
+    """
     n = len(hashes)
     pairs: list[tuple[int, int]] = []
     for start in range(0, n, block):
         stop = min(start + block, n)
         dist = np.bitwise_count(hashes[start:stop, None] ^ hashes[None, :]).astype(np.int16)
-        # Solo el triángulo superior: j > i.
+        # Upper triangle only: j > i.
         rows, cols = np.nonzero(dist <= max_hamming)
         rows = rows + start
         keep = cols > rows
         pairs.extend(zip(rows[keep].tolist(), cols[keep].tolist()))
-        LOGGER.info("  bloque %d-%d: %d pares acumulados", start, stop, len(pairs))
+        LOGGER.info("  block %d-%d: %d pairs so far", start, stop, len(pairs))
     return pairs
 
 
 class UnionFind:
-    """Union-find simple para agrupar casi duplicados transitivos."""
+    """Disjoint-set structure that groups transitively connected near duplicates."""
 
     def __init__(self, n: int) -> None:
         self.parent = list(range(n))
 
     def find(self, x: int) -> int:
+        """Return the representative of ``x`` (with path halving)."""
         while self.parent[x] != x:
             self.parent[x] = self.parent[self.parent[x]]
             x = self.parent[x]
         return x
 
     def union(self, a: int, b: int) -> None:
+        """Merge the sets that contain ``a`` and ``b``."""
         ra, rb = self.find(a), self.find(b)
         if ra != rb:
             self.parent[rb] = ra
@@ -75,14 +96,24 @@ class UnionFind:
 def grouped_stratified_split(
     df: pd.DataFrame, group_col: str, label_col: str, fractions: dict[str, float], seed: int
 ) -> pd.Series:
-    """Split determinista por grupo y estratificado por etiqueta del grupo.
+    """Deterministic split by group, stratified by group label.
 
-    Un grupo entero cae siempre en el mismo conjunto. Dentro de cada estrato (grupos
-    positivos y grupos negativos) se barajan los grupos con semilla fija y se reparten
-    según las fracciones pedidas, lo que mantiene la prevalencia en los tres conjuntos.
+    A whole group always lands in the same subset. Within each stratum (positive and
+    negative groups) the groups are shuffled with a fixed seed and allocated according
+    to the requested fractions, which preserves the class prevalence in all three subsets.
+
+    Args:
+        df: catalogue with one row per image.
+        group_col: column holding the group identifier.
+        label_col: column holding the binary label.
+        fractions: mapping with ``train``, ``val`` (and implicitly ``test``) fractions.
+        seed: random seed.
+
+    Returns:
+        Series with the subset name (``train``/``val``/``test``) of every row.
     """
     rng = np.random.default_rng(seed)
-    # Etiqueta del grupo: positivo si alguna imagen del grupo es positiva.
+    # Group label: positive if any image in the group is positive.
     group_label = df.groupby(group_col)[label_col].max()
     assignment: dict[Any, str] = {}
     for stratum in sorted(group_label.unique()):
@@ -101,18 +132,19 @@ def grouped_stratified_split(
 
 
 def main() -> None:
+    logger = get_logger(__name__, log_file="artifacts/logs/manifest_run.log")
     cfg = load_config()
     seed = cfg["seed"]
     raw_root = resolve(cfg["data"]["raw_root"])
     max_hamming = cfg["data"]["leakage"]["max_hamming"]
 
     catalog = pd.read_csv(resolve("data/splits/catalog.csv"), dtype={"zone": str, "year": str})
-    LOGGER.info("Catálogo: %d imágenes, %.2f%% positivas", len(catalog), 100 * catalog.label.mean())
+    logger.info("Catalogue: %d images, %.2f%% positive", len(catalog), 100 * catalog.label.mean())
 
-    LOGGER.info("Calculando pHash de %d imágenes...", len(catalog))
+    logger.info("Computing pHash for %d images...", len(catalog))
     hashes = compute_phashes(catalog.path.tolist(), raw_root)
 
-    LOGGER.info("Buscando casi duplicados (Hamming <= %d)...", max_hamming)
+    logger.info("Searching for near duplicates (Hamming <= %d)...", max_hamming)
     pairs = near_duplicate_pairs(hashes, max_hamming)
 
     uf = UnionFind(len(catalog))
@@ -130,7 +162,7 @@ def main() -> None:
         "images_in_multi_groups": int(multi.sum()),
         "largest_group": int(group_sizes.max()),
     }
-    # Un grupo con etiquetas contradictorias es señal de ruido de etiquetado.
+    # A group with contradictory labels is evidence of label noise.
     conflict = catalog.groupby("dup_group").label.nunique()
     report["groups_with_conflicting_labels"] = int((conflict > 1).sum())
 
@@ -140,27 +172,28 @@ def main() -> None:
 
     summary = (
         catalog.groupby("split")
-        .agg(n=("label", "size"), positivos=("label", "sum"), tasa_pos=("label", "mean"), score_medio=("score", "mean"))
+        .agg(n=("label", "size"), positives=("label", "sum"), pos_rate=("label", "mean"),
+             mean_score=("score", "mean"))
         .round(4)
     )
     report["split_summary"] = summary.to_dict(orient="index")
     report["split_by_year"] = catalog.pivot_table(index="split", columns="year", values="path", aggfunc="count").to_dict()
 
-    # Verificación: ningún grupo de duplicados queda partido entre conjuntos.
+    # Sanity check: no duplicate group may be split across subsets.
     leaked = catalog.groupby("dup_group").split.nunique()
     report["groups_split_across_sets"] = int((leaked > 1).sum())
-    assert report["groups_split_across_sets"] == 0, "Hay grupos de duplicados repartidos entre splits"
+    assert report["groups_split_across_sets"] == 0, "Near-duplicate groups are split across subsets"
 
     out = resolve(cfg["data"]["manifest"])
     out.parent.mkdir(parents=True, exist_ok=True)
     catalog.to_csv(out, index=False)
     save_json(report, "artifacts/logs/split_manifest_report.json")
 
-    LOGGER.info("Manifiesto guardado en %s", out)
-    LOGGER.info("\n%s", summary.to_string())
+    logger.info("Manifest written to %s", out)
+    logger.info("\n%s", summary.to_string())
     for key in ("near_duplicate_pairs", "groups_with_more_than_one", "images_in_multi_groups",
                 "largest_group", "groups_with_conflicting_labels", "groups_split_across_sets"):
-        LOGGER.info("  %s: %s", key, report[key])
+        logger.info("  %s: %s", key, report[key])
 
 
 if __name__ == "__main__":

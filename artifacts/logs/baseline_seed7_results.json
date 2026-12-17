@@ -1,0 +1,246 @@
+{
+  "experiment": "baseline",
+  "run_name": "baseline_seed7",
+  "seed": 7,
+  "config": {
+    "description": "Frozen ResNet-18 feature extractor, linear head, minimal augmentation",
+    "arch": "resnet18",
+    "pretrained": true,
+    "freeze_backbone": true,
+    "head": {
+      "type": "linear",
+      "dropout": 0.0
+    },
+    "augment": "minimal",
+    "imbalance": "none",
+    "loss": {
+      "label_smoothing": 0.0
+    },
+    "optimizer": {
+      "name": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    "scheduler": {
+      "name": "step",
+      "step_size": 10,
+      "gamma": 0.1
+    }
+  },
+  "run_config": {
+    "max_epochs": 30,
+    "amp": true,
+    "early_stopping": {
+      "monitor": "val_f1_pos",
+      "mode": "max",
+      "patience": 6,
+      "min_delta": 0.002
+    },
+    "checkpoint_dir": "artifacts/checkpoints",
+    "imbalance": "none",
+    "description": "Frozen ResNet-18 feature extractor, linear head, minimal augmentation",
+    "arch": "resnet18",
+    "pretrained": true,
+    "freeze_backbone": true,
+    "head": {
+      "type": "linear",
+      "dropout": 0.0
+    },
+    "augment": "minimal",
+    "loss": {
+      "label_smoothing": 0.0
+    },
+    "optimizer": {
+      "name": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    "scheduler": {
+      "name": "step",
+      "step_size": 10,
+      "gamma": 0.1
+    }
+  },
+  "hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "parameters": {
+    "total": 11177538,
+    "trainable": 1026,
+    "frozen": 11176512
+  },
+  "dataset_sizes": {
+    "train": 13831,
+    "val": 2981,
+    "test": 2963,
+    "train_class_counts": {
+      "0": 12298,
+      "1": 1533
+    }
+  },
+  "training_summary": {
+    "run_name": "baseline_seed7",
+    "epochs_run": 11,
+    "best_epoch": 5,
+    "best_value": 0.925515055467512,
+    "monitor": "val_f1_pos",
+    "total_time_s": 289.7,
+    "checkpoint": "baseline_seed7_best.pt",
+    "checkpoint_mb": 42.72,
+    "amp": true
+  },
+  "threshold": 0.46857414829659205,
+  "val_metrics_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.9842334786984234,
+    "f1_pos": 0.925515055467512,
+    "f1_neg": 0.9911836428437442,
+    "f1_macro": 0.9583493491556281,
+    "precision_pos": 0.9668874172185431,
+    "recall_pos": 0.8875379939209727,
+    "tn": 2642,
+    "fp": 10,
+    "fn": 37,
+    "tp": 292,
+    "roc_auc": 0.991154808895735,
+    "pr_auc": 0.9717943371198303,
+    "loss": 0.05201010102033115
+  },
+  "val_metrics_at_threshold": {
+    "threshold": 0.46857414829659205,
+    "accuracy": 0.985239852398524,
+    "f1_pos": 0.9308176100628931,
+    "f1_neg": 0.9917386406308675,
+    "f1_macro": 0.9612781253468803,
+    "precision_pos": 0.9641693811074918,
+    "recall_pos": 0.8996960486322189,
+    "tn": 2641,
+    "fp": 11,
+    "fn": 33,
+    "tp": 296,
+    "roc_auc": 0.991154808895735,
+    "pr_auc": 0.9717943371198303
+  },
+  "test_metrics_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.9827877151535606,
+    "f1_pos": 0.9201877934272301,
+    "f1_neg": 0.9903536977491961,
+    "f1_macro": 0.9552707455882131,
+    "precision_pos": 0.9514563106796117,
+    "recall_pos": 0.8909090909090909,
+    "tn": 2618,
+    "fp": 15,
+    "fn": 36,
+    "tp": 294,
+    "roc_auc": 0.9928494976349135,
+    "pr_auc": 0.9705726877084156,
+    "loss": 0.05314647258736176
+  },
+  "test_metrics_at_threshold": {
+    "threshold": 0.46857414829659205,
+    "accuracy": 0.9824502193722578,
+    "f1_pos": 0.9187499999999998,
+    "f1_neg": 0.9901626939084374,
+    "f1_macro": 0.9544563469542187,
+    "precision_pos": 0.9483870967741935,
+    "recall_pos": 0.8909090909090909,
+    "tn": 2617,
+    "fp": 16,
+    "fn": 36,
+    "tp": 294,
+    "roc_auc": 0.9928494976349135,
+    "pr_auc": 0.9705726877084156
+  },
+  "test_by_annotator_score": {
+    "0.6<=score<1.0": {
+      "n": 446,
+      "threshold": 0.46857414829659205,
+      "accuracy": 0.9304932735426009,
+      "f1_pos": 0.7047619047619047,
+      "f1_neg": 0.9606099110546379,
+      "f1_macro": 0.8326859079082713,
+      "precision_pos": 0.8043478260869565,
+      "recall_pos": 0.6271186440677966,
+      "tn": 378,
+      "fp": 9,
+      "fn": 22,
+      "tp": 37,
+      "roc_auc": 0.9466561555643148,
+      "pr_auc": 0.8330880939521772
+    },
+    "score<0.6": {
+      "n": 76,
+      "threshold": 0.46857414829659205,
+      "accuracy": 0.868421052631579,
+      "f1_pos": 0.6153846153846154,
+      "f1_neg": 0.9206349206349207,
+      "f1_macro": 0.7680097680097681,
+      "precision_pos": 0.8,
+      "recall_pos": 0.5,
+      "tn": 58,
+      "fp": 2,
+      "fn": 8,
+      "tp": 8,
+      "roc_auc": 0.8458333333333333,
+      "pr_auc": 0.6267004494986244
+    },
+    "score=1.0": {
+      "n": 2441,
+      "threshold": 0.46857414829659205,
+      "accuracy": 0.9954936501433839,
+      "f1_pos": 0.9783889980353634,
+      "f1_neg": 0.9974845643722845,
+      "f1_macro": 0.987936781203824,
+      "precision_pos": 0.9803149606299213,
+      "recall_pos": 0.9764705882352941,
+      "tn": 2181,
+      "fp": 5,
+      "fn": 6,
+      "tp": 249,
+      "roc_auc": 0.9996609439750282,
+      "pr_auc": 0.9974115462411779
+    }
+  },
+  "test_by_year": {
+    "2017": {
+      "n": 1603,
+      "threshold": 0.46857414829659205,
+      "accuracy": 0.9850280723643169,
+      "f1_pos": 0.9294117647058823,
+      "f1_neg": 0.9916259595254711,
+      "f1_macro": 0.9605188621156766,
+      "precision_pos": 0.9518072289156626,
+      "recall_pos": 0.9080459770114943,
+      "tn": 1421,
+      "fp": 8,
+      "fn": 16,
+      "tp": 158,
+      "roc_auc": 0.9965211585949503,
+      "pr_auc": 0.979215752093558
+    },
+    "2018": {
+      "n": 1360,
+      "threshold": 0.46857414829659205,
+      "accuracy": 0.9794117647058823,
+      "f1_pos": 0.9066666666666667,
+      "f1_neg": 0.9884297520661156,
+      "f1_macro": 0.9475482093663912,
+      "precision_pos": 0.9444444444444444,
+      "recall_pos": 0.8717948717948718,
+      "tn": 1196,
+      "fp": 8,
+      "fn": 20,
+      "tp": 136,
+      "roc_auc": 0.9880100519635403,
+      "pr_auc": 0.9601880338747658
+    }
+  }
+}

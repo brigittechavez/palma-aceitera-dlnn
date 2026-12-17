@@ -1,14 +1,14 @@
-"""Transformaciones de datos, incluidas dos aumentaciones propias para imágenes satelitales.
+"""Data transforms, including two custom augmentations designed for satellite imagery.
 
-Las aumentaciones estándar de torchvision están pensadas para fotos tomadas desde el suelo
-(hay un "arriba", hay perspectiva). En una imagen satelital nadir eso no aplica, así que se
-implementan dos transformaciones propias:
+Standard torchvision augmentations target ground-level photographs, which have a
+canonical "up" direction and perspective. Nadir satellite tiles have neither, so two
+domain-specific transforms are implemented:
 
-* :class:`RandomD4` aplica una simetría del cuadrado (grupo diédrico D4: 4 rotaciones por
-  2 reflexiones). Es exacta, sin interpolación, y refleja que la orientación de la baldosa
-  es arbitraria.
-* :class:`SyntheticHaze` simula neblina o velo atmosférico, la degradación más común en
-  imágenes ópticas de zonas tropicales como Borneo.
+* :class:`RandomD4` applies a symmetry of the square (dihedral group D4: four rotations
+  times two reflections). It is exact, involves no interpolation, and encodes the fact
+  that tile orientation is arbitrary.
+* :class:`SyntheticHaze` simulates haze or a thin atmospheric veil, the most common
+  degradation in optical imagery over tropical regions such as Borneo.
 """
 from __future__ import annotations
 
@@ -19,10 +19,13 @@ from torchvision.transforms import v2
 
 
 class RandomD4(torch.nn.Module):
-    """Aplica una de las 8 simetrías del cuadrado, elegida al azar.
+    """Apply one of the eight symmetries of the square, chosen uniformly at random.
 
-    Implementación propia: rotaciones de 90 grados con ``torch.rot90`` y reflexión con
-    ``torch.flip``. No interpola, así que no introduce desenfoque ni bordes artificiales.
+    Uses ``torch.rot90`` for the 90-degree rotations and ``torch.flip`` for the
+    reflection, so no interpolation blur or artificial borders are introduced.
+
+    Args:
+        p: probability of applying the transform.
     """
 
     def __init__(self, p: float = 1.0) -> None:
@@ -44,16 +47,16 @@ class RandomD4(torch.nn.Module):
 
 
 class SyntheticHaze(torch.nn.Module):
-    """Simula neblina atmosférica mezclando la imagen con un velo claro no uniforme.
+    """Simulate atmospheric haze by blending the image with a non-uniform bright veil.
 
-    Sigue el modelo clásico de dispersión atmosférica ``I = J * t + A * (1 - t)``, donde
-    ``J`` es la escena limpia, ``A`` la luz ambiente y ``t`` la transmisión. Aquí ``t`` es
-    un gradiente suave aleatorio, de modo que la neblina cubre la baldosa de forma desigual,
-    como ocurre en las imágenes reales.
+    Follows the classical atmospheric scattering model ``I = J * t + A * (1 - t)``, where
+    ``J`` is the clean scene, ``A`` the ambient light and ``t`` the transmission. Here
+    ``t`` is a smooth random gradient, so the haze covers the tile unevenly, as it does
+    in real acquisitions.
 
     Args:
-        p: probabilidad de aplicar la transformación.
-        intensity: rango de opacidad máxima del velo.
+        p: probability of applying the transform.
+        intensity: range of the maximum veil opacity.
     """
 
     def __init__(self, p: float = 0.2, intensity: tuple[float, float] = (0.1, 0.45)) -> None:
@@ -66,7 +69,7 @@ class SyntheticHaze(torch.nn.Module):
             return img
         strength = random.uniform(*self.intensity)
         h, w = img.shape[-2:]
-        # Gradiente suave: se genera a baja resolución y se amplía con interpolación bilineal.
+        # Smooth gradient: sampled at low resolution and upsampled bilinearly.
         coarse = torch.rand(1, 1, 4, 4, device=img.device, dtype=img.dtype)
         veil = torch.nn.functional.interpolate(coarse, size=(h, w), mode="bilinear", align_corners=False)[0]
         veil = veil * strength
@@ -78,14 +81,17 @@ class SyntheticHaze(torch.nn.Module):
 
 
 def build_transforms(mode: str, cfg: dict, augment: str = "minimal", params: dict | None = None) -> v2.Compose:
-    """Construye el pipeline de transformaciones.
+    """Build the transform pipeline.
 
     Args:
-        mode: ``"train"`` aplica aumentaciones; cualquier otro valor usa el pipeline de
-            evaluación (determinista), que es también el que debe replicar la API.
-        cfg: sección ``data`` de la configuración (media, desviación, tamaño).
-        augment: ``"minimal"`` (baseline) o ``"strong"`` (modelo afinado).
-        params: parámetros de la aumentación fuerte.
+        mode: ``"train"`` enables augmentation; any other value returns the deterministic
+            evaluation pipeline, which the inference API must reproduce exactly.
+        cfg: the ``data`` section of the configuration (mean, std, image size).
+        augment: ``"minimal"`` (baseline) or ``"strong"`` (tuned model).
+        params: parameters of the strong augmentation policy.
+
+    Returns:
+        A ``torchvision.transforms.v2.Compose`` pipeline.
     """
     params = params or {}
     size = cfg["image_size"]
@@ -95,7 +101,7 @@ def build_transforms(mode: str, cfg: dict, augment: str = "minimal", params: dic
     ]
 
     if mode != "train":
-        # Las imágenes ya son 256x256; el Resize solo actúa si alguna llegara con otro tamaño.
+        # Tiles are already 256x256; Resize only acts on inputs of a different size.
         return v2.Compose([v2.Resize((size, size), antialias=True), *normalize])
 
     if augment == "minimal":

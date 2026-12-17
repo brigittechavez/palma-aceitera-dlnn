@@ -1,0 +1,30 @@
+14:40:33 | INFO | [peru_amazon] 9 map tiles overlap the region
+14:40:36 | INFO | [peru_amazon] 132343 valid cells | >=10% palm: 2205 | no palm: 128175
+14:42:33 | INFO | [peru_amazon] 64/1800 candidates processed | oil_palm 30 | no_oil_palm 33
+15:01:24 | INFO | [peru_amazon] 128/1800 candidates processed | oil_palm 67 | no_oil_palm 59
+15:03:14 | INFO | [peru_amazon] 192/1800 candidates processed | oil_palm 100 | no_oil_palm 86
+15:05:11 | INFO | [peru_amazon] 256/1800 candidates processed | oil_palm 127 | no_oil_palm 122
+15:07:06 | INFO | [peru_amazon] 320/1800 candidates processed | oil_palm 162 | no_oil_palm 150
+15:09:03 | INFO | [peru_amazon] 384/1800 candidates processed | oil_palm 195 | no_oil_palm 181
+15:11:01 | INFO | [peru_amazon] 448/1800 candidates processed | oil_palm 225 | no_oil_palm 213
+15:13:04 | INFO | [peru_amazon] 512/1800 candidates processed | oil_palm 251 | no_oil_palm 249
+15:14:52 | INFO | [peru_amazon] 576/1800 candidates processed | oil_palm 279 | no_oil_palm 283
+15:16:48 | INFO | [peru_amazon] 640/1800 candidates processed | oil_palm 300 | no_oil_palm 300
+15:16:48 | INFO | [peru_amazon] manifest written: 600 patches ({0: 300, 1: 300})
+15:16:49 | INFO | [borneo_control] 88 map tiles overlap the region
+15:17:33 | INFO | [borneo_control] 1402666 valid cells | >=10% palm: 163706 | no palm: 1180478
+15:20:03 | INFO | [borneo_control] 64/1800 candidates processed | oil_palm 29 | no_oil_palm 22
+15:22:07 | INFO | [borneo_control] 128/1800 candidates processed | oil_palm 66 | no_oil_palm 39
+15:24:00 | INFO | [borneo_control] 192/1800 candidates processed | oil_palm 101 | no_oil_palm 61
+15:25:57 | INFO | [borneo_control] 256/1800 candidates processed | oil_palm 128 | no_oil_palm 88
+15:28:02 | INFO | [borneo_control] 320/1800 candidates processed | oil_palm 163 | no_oil_palm 108
+15:29:56 | INFO | [borneo_control] 384/1800 candidates processed | oil_palm 194 | no_oil_palm 131
+15:31:58 | INFO | [borneo_control] 448/1800 candidates processed | oil_palm 222 | no_oil_palm 154
+15:33:56 | INFO | [borneo_control] 512/1800 candidates processed | oil_palm 248 | no_oil_palm 180
+15:35:56 | INFO | [borneo_control] 576/1800 candidates processed | oil_palm 276 | no_oil_palm 204
+15:38:06 | INFO | [borneo_control] 640/1800 candidates processed | oil_palm 300 | no_oil_palm 220
+15:39:40 | INFO | [borneo_control] 704/1800 candidates processed | oil_palm 300 | no_oil_palm 245
+15:40:42 | INFO | [borneo_control] 768/1800 candidates processed | oil_palm 300 | no_oil_palm 266
+15:41:44 | INFO | [borneo_control] 832/1800 candidates processed | oil_palm 300 | no_oil_palm 285
+15:42:44 | INFO | [borneo_control] 896/1800 candidates processed | oil_palm 300 | no_oil_palm 300
+15:42:44 | INFO | [borneo_control] manifest written: 600 patches ({0: 300, 1: 300})

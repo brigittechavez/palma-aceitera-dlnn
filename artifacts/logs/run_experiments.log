@@ -1,0 +1,23 @@
+14:41:17 | INFO | (1/15) baseline, seed 42
+15:00:27 | INFO | (1/15) baseline, seed 42 -> exit 1 in 1151 s
+15:00:27 | INFO | (2/15) tuned, seed 42
+15:11:46 | INFO | (2/15) tuned, seed 42 -> exit 0 in 679 s
+15:11:46 | INFO | (3/15) abl_architecture, seed 42
+15:18:40 | INFO | (3/15) abl_architecture, seed 42 -> exit 0 in 414 s
+15:18:40 | INFO | (4/15) abl_no_class_weights, seed 42
+15:27:11 | INFO | (4/15) abl_no_class_weights, seed 42 -> exit 0 in 512 s
+15:27:11 | INFO | (5/15) abl_minimal_aug, seed 42
+15:42:18 | INFO | (5/15) abl_minimal_aug, seed 42 -> exit 0 in 907 s
+15:42:18 | INFO | (6/15) baseline, seed 7
+15:47:39 | INFO | (6/15) baseline, seed 7 -> exit 0 in 321 s
+15:47:39 | INFO | (7/15) tuned, seed 7
+15:58:43 | INFO | (7/15) tuned, seed 7 -> exit 0 in 664 s
+15:58:43 | INFO | (8/15) abl_architecture, seed 7
+16:06:24 | INFO | (8/15) abl_architecture, seed 7 -> exit 0 in 461 s
+16:06:24 | INFO | (9/15) abl_no_class_weights, seed 7
+16:18:00 | INFO | (9/15) abl_no_class_weights, seed 7 -> exit 0 in 696 s
+16:18:00 | INFO | (10/15) abl_minimal_aug, seed 7
+16:30:45 | INFO | (10/15) abl_minimal_aug, seed 7 -> exit 0 in 765 s
+16:30:45 | INFO | (11/15) baseline, seed 123
+16:42:14 | INFO | (11/15) baseline, seed 123 -> exit 0 in 689 s
+16:42:14 | INFO | (12/15) tuned, seed 123

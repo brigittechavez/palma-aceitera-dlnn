@@ -1,0 +1,30 @@
+{
+  "peru_amazon": {
+    "description": "Ucayali, San Martin, Huanuco and Loreto (Peru)",
+    "patches": 600,
+    "class_counts": {
+      "0": 300,
+      "1": 300
+    },
+    "map_tiles": 9,
+    "acquisitions_per_patch_mean": 6.97,
+    "acquisition_dates": [
+      "2019-04-09",
+      "2020-12-21"
+    ]
+  },
+  "borneo_control": {
+    "description": "Sabah and East/West Kalimantan (Borneo), same region as the training data",
+    "patches": 600,
+    "class_counts": {
+      "0": 300,
+      "1": 300
+    },
+    "map_tiles": 85,
+    "acquisitions_per_patch_mean": 6.99,
+    "acquisition_dates": [
+      "2019-01-04",
+      "2020-12-31"
+    ]
+  }
+}

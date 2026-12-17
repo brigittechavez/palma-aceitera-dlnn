@@ -1,11 +1,10 @@
-"""Cliente de demostración: predice sobre una imagen y guarda el overlay Grad-CAM.
+"""Demonstration client: classify unseen images and save the Grad-CAM overlay.
 
-Pensado para la defensa en vivo, cuando el panel entrega una imagen que el modelo no ha
-visto. Puede consultar la API o ejecutar el modelo directamente.
+Works either against the running API or by executing the model in-process.
 
-Uso:
-    python -m scripts.demo_predict --image ruta/a/imagen.jpg --show
-    python -m scripts.demo_predict --image ruta/a/imagen.jpg --local
+Usage:
+    python -m scripts.demo_predict --image path/to/image.jpg --show
+    python -m scripts.demo_predict --image path/to/image.jpg --local
     python -m scripts.demo_predict --dir demo_set/
 """
 from __future__ import annotations
@@ -14,7 +13,9 @@ import argparse
 import base64
 import io
 import json
+import os
 from pathlib import Path
+from typing import Any
 
 from PIL import Image
 
@@ -22,9 +23,11 @@ from src.utils.common import ensure_dir, get_logger, load_config
 
 LOGGER = get_logger(__name__)
 
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
+
 
 def predict_via_api(image_path: Path, base_url: str, gradcam: bool = True) -> dict:
-    """Envía la imagen a la API y devuelve la respuesta."""
+    """Send the image to the API and return its JSON response."""
     import httpx
 
     with open(image_path, "rb") as fh:
@@ -38,11 +41,19 @@ def predict_via_api(image_path: Path, base_url: str, gradcam: bool = True) -> di
     return response.json()
 
 
-def predict_local(image_path: Path, experiment: str, gradcam: bool = True) -> dict:
-    """Ejecuta el modelo directamente, sin pasar por la API (plan B para la demo)."""
-    from src.api.inference import compute_overlay, load_bundle, predict_array, preprocess
+def predict_local(image_path: Path, bundle: Any, gradcam: bool = True) -> dict:
+    """Run the model in-process, without the API.
 
-    bundle = load_bundle(experiment)
+    Args:
+        image_path: image to classify.
+        bundle: a :class:`src.api.inference.ModelBundle`, loaded once by the caller.
+        gradcam: also compute the Grad-CAM overlay.
+
+    Returns:
+        A response with the same schema as ``/predict``.
+    """
+    from src.api.inference import compute_overlay, predict_array, preprocess
+
     data_cfg = bundle.config["data"]
     image = Image.open(image_path)
     tensor = preprocess(image, int(data_cfg["image_size"]), data_cfg["mean"], data_cfg["std"])
@@ -53,7 +64,11 @@ def predict_local(image_path: Path, experiment: str, gradcam: bool = True) -> di
 
 
 def save_overlay(result: dict, image_path: Path, out_dir: Path) -> Path | None:
-    """Decodifica el overlay base64 y lo guarda junto a la imagen original."""
+    """Decode the base64 overlay and save it side by side with the original image.
+
+    Returns:
+        Path of the saved comparison, or ``None`` if the response has no overlay.
+    """
     encoded = result.get("gradcam_png_base64")
     if not encoded:
         return None
@@ -68,68 +83,86 @@ def save_overlay(result: dict, image_path: Path, out_dir: Path) -> Path | None:
 
 
 def report(result: dict, image_path: Path) -> None:
-    """Imprime la predicción de forma legible para la defensa."""
+    """Log the prediction in a human-readable form."""
     probabilities = result["probabilities"]
     LOGGER.info("=" * 62)
-    LOGGER.info("Imagen: %s", image_path.name)
-    LOGGER.info("Predicción: %s  (confianza %.1f%%)", result["predicted_class"], 100 * result["confidence"])
+    LOGGER.info("Image: %s", image_path.name)
+    LOGGER.info("Prediction: %s  (confidence %.1f%%)", result["predicted_class"], 100 * result["confidence"])
     for name, probability in probabilities.items():
         bar = "#" * int(round(40 * probability))
         LOGGER.info("  %-12s %6.2f%%  %s", name, 100 * probability, bar)
-    LOGGER.info("Umbral de decisión: %.4f", result["threshold"])
+    LOGGER.info("Decision threshold: %.4f", result["threshold"])
     if result.get("low_confidence"):
-        LOGGER.warning("  BAJA CONFIANZA: la imagen podría estar fuera de la distribución de entrenamiento")
+        LOGGER.warning("  LOW CONFIDENCE: the image may lie outside the training distribution")
     if "timing_ms" in result:
-        LOGGER.info("Tiempos (ms): %s", result["timing_ms"])
+        LOGGER.info("Timing (ms): %s", result["timing_ms"])
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Demostración de predicción")
-    parser.add_argument("--image", type=Path, help="Una imagen")
-    parser.add_argument("--dir", type=Path, help="Carpeta con imágenes")
-    parser.add_argument("--local", action="store_true", help="Sin API: ejecuta el modelo directamente")
+def open_file(path: Path) -> None:
+    """Open a file with the system viewer."""
+    if hasattr(os, "startfile"):
+        os.startfile(path)  # noqa: S606 - Windows system viewer
+    else:
+        import webbrowser
+
+        webbrowser.open(path.resolve().as_uri())
+
+
+def parse_args(parser: argparse.ArgumentParser) -> argparse.Namespace:
+    parser.add_argument("--image", type=Path, help="a single image")
+    parser.add_argument("--dir", type=Path, help="a folder of images")
+    parser.add_argument("--local", action="store_true", help="run the model in-process instead of calling the API")
     parser.add_argument("--experiment", default="tuned")
     parser.add_argument("--base-url", default=None)
     parser.add_argument("--no-gradcam", action="store_true")
-    parser.add_argument("--show", action="store_true", help="Abre el resultado al terminar")
-    args = parser.parse_args()
+    parser.add_argument("--show", action="store_true", help="open the result when done")
+    return parser.parse_args()
 
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Prediction demonstration on unseen images")
+    args = parse_args(parser)
     if not args.image and not args.dir:
-        parser.error("Indica --image o --dir")
+        parser.error("Provide --image or --dir")
 
     cfg = load_config()
+    positive = cfg["data"]["class_names"][1]
     base_url = args.base_url or f"http://{cfg['api']['host']}:{cfg['api']['port']}"
-    out_dir = ensure_dir("reports/figures/demo")
+    out_dir = ensure_dir(Path(cfg["paths"]["figures"]) / "demo")
 
     paths = [args.image] if args.image else sorted(
-        p for p in args.dir.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
+        p for p in args.dir.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES
     )
     if not paths:
-        parser.error(f"No se encontraron imágenes en {args.dir}")
+        parser.error(f"No images found in {args.dir}")
+
+    bundle = None
+    if args.local:
+        from src.api.inference import load_bundle
+
+        bundle = load_bundle(args.experiment)  # loaded once for all images
 
     summary = []
     for path in paths:
-        result = (predict_local(path, args.experiment, not args.no_gradcam) if args.local
+        result = (predict_local(path, bundle, not args.no_gradcam) if args.local
                   else predict_via_api(path, base_url, not args.no_gradcam))
         report(result, path)
         saved = save_overlay(result, path, out_dir)
         if saved:
-            LOGGER.info("Comparación guardada en %s", saved)
+            LOGGER.info("Comparison saved to %s", saved)
             if args.show:
-                import os
-
-                os.startfile(saved)  # noqa: S606 - abrir el visor del sistema en la demo
+                open_file(saved)
         summary.append({
-            "imagen": path.name, "prediccion": result["predicted_class"],
-            "confianza": round(result["confidence"], 4),
-            "p_con_palma": round(result["probabilities"]["con_palma"], 4),
-            "baja_confianza": result.get("low_confidence"),
+            "image": path.name, "prediction": result["predicted_class"],
+            "confidence": round(result["confidence"], 4),
+            f"p_{positive}": round(result["probabilities"][positive], 4),
+            "low_confidence": result.get("low_confidence"),
         })
 
     if len(summary) > 1:
-        out_json = out_dir / "demo_resumen.json"
+        out_json = out_dir / "demo_summary.json"
         out_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-        LOGGER.info("\nResumen de %d imágenes guardado en %s", len(summary), out_json)
+        LOGGER.info("Summary of %d images written to %s", len(summary), out_json)
 
 
 if __name__ == "__main__":

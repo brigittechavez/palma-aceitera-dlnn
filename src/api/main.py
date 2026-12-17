@@ -1,14 +1,19 @@
-"""Fase 5: microservicio FastAPI asíncrono de inferencia (parte D del enunciado).
+"""Asynchronous FastAPI inference microservice.
 
-Por qué los endpoints son ``async def`` pero la inferencia va a un threadpool: uvicorn
-corre un único event loop. Si dentro de una corrutina se ejecutara directamente la
-inferencia (que es código C que ocupa la CPU durante decenas de milisegundos), el loop
-quedaría bloqueado y **ninguna** otra petición podría ni siquiera empezar a leerse: la
-latencia P99 se dispararía y ``/health`` dejaría de responder bajo carga.
+Why the endpoints are ``async def`` while inference runs in a thread pool: uvicorn runs a
+single event loop. If inference (native code that occupies the CPU for tens of
+milliseconds) were executed directly inside a coroutine, the loop would be blocked and
+**no** other request could even start being read: P99 latency would explode and
+``/health`` would stop responding under load.
 
-Con ``asyncio.to_thread`` el trabajo pesado se delega a un hilo aparte; el loop queda libre
-para aceptar y despachar más peticiones. Un semáforo limita cuántas inferencias corren a la
-vez, para no saturar los núcleos y degradar la latencia de todas.
+``asyncio.to_thread`` offloads the heavy work to a worker thread, keeping the loop free to
+accept and dispatch further requests. A semaphore bounds the number of concurrent
+inferences so that the CPU cores are not oversubscribed, which would degrade the latency
+of every request.
+
+Environment variables:
+    OILPALM_EXPERIMENT: experiment whose model is served (default ``tuned``).
+    OILPALM_ENABLE_BLOCKING: set to ``1`` to enable the ``/predict_blocking`` control endpoint.
 """
 from __future__ import annotations
 
@@ -33,23 +38,26 @@ STATE: dict[str, Any] = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Carga el modelo una sola vez al arrancar, no en cada petición."""
-    experiment = os.environ.get("PALMA_EXPERIMENT", "tuned")
+    """Load the model once at start-up rather than on every request."""
+    logger = get_logger(__name__, log_file="artifacts/logs/api_run.log")
+    experiment = os.environ.get("OILPALM_EXPERIMENT", "tuned")
     bundle = load_bundle(experiment)
     api_cfg = bundle.config["api"]
     STATE["bundle"] = bundle
     STATE["semaphore"] = asyncio.Semaphore(int(api_cfg["max_concurrent_inferences"]))
     STATE["started_at"] = time.time()
     STATE["requests"] = 0
-    LOGGER.info("API lista. Concurrencia máxima de inferencia: %s", api_cfg["max_concurrent_inferences"])
+    logger.info("API ready (experiment %s). Maximum concurrent inferences: %s",
+                experiment, api_cfg["max_concurrent_inferences"])
     yield
+    logger.info("API shutting down after %d requests", STATE.get("requests", 0))
     STATE.clear()
 
 
 app = FastAPI(
-    title="API de detección de palma aceitera",
-    description="Clasifica baldosas satelitales (Planet, 3 m/px) en sin_palma / con_palma, "
-                "sirviendo un modelo ONNX verificado y devolviendo una explicación Grad-CAM.",
+    title="Oil Palm Detection API",
+    description="Classifies satellite tiles (Planet, 3 m/px) as no_oil_palm / oil_palm, "
+                "serving a verified ONNX model and returning a Grad-CAM explanation.",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -58,16 +66,16 @@ app = FastAPI(
 def _bundle() -> ModelBundle:
     bundle = STATE.get("bundle")
     if bundle is None:
-        raise HTTPException(status_code=503, detail="El modelo aún no está cargado")
+        raise HTTPException(status_code=503, detail="The model is not loaded yet")
     return bundle
 
 
 @app.get("/health")
 async def health() -> JSONResponse:
-    """Estado del servicio y metadatos del modelo.
+    """Service status and model metadata.
 
-    No toca el modelo, así que responde de inmediato: sirve para demostrar que el event
-    loop sigue libre mientras ``/predict`` trabaja.
+    Does not touch the model, so it answers immediately; under load it demonstrates that
+    the event loop remains free while ``/predict`` is working.
     """
     bundle = _bundle()
     return JSONResponse({
@@ -82,10 +90,10 @@ async def health() -> JSONResponse:
 
 @app.post("/predict")
 async def predict(
-    file: UploadFile = File(..., description="Imagen satelital (JPG/PNG)"),
-    gradcam: bool = Query(True, description="Incluir el overlay Grad-CAM en base64"),
+    file: UploadFile = File(..., description="Satellite image (JPG/PNG)"),
+    gradcam: bool = Query(True, description="Include the base64-encoded Grad-CAM overlay"),
 ) -> JSONResponse:
-    """Clasifica una imagen y devuelve clase, probabilidades y el mapa Grad-CAM."""
+    """Classify an image and return the class, probabilities and the Grad-CAM map."""
     bundle = _bundle()
     api_cfg = bundle.config["api"]
     started = time.perf_counter()
@@ -93,17 +101,17 @@ async def predict(
     raw = await file.read()
     max_bytes = int(api_cfg["max_upload_mb"]) * 2**20
     if len(raw) > max_bytes:
-        raise HTTPException(status_code=413, detail=f"Archivo mayor a {api_cfg['max_upload_mb']} MB")
+        raise HTTPException(status_code=413, detail=f"File larger than {api_cfg['max_upload_mb']} MB")
     try:
         image = Image.open(io.BytesIO(raw))
         image.load()
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"No es una imagen válida: {exc}") from exc
+        raise HTTPException(status_code=400, detail=f"Not a valid image: {exc}") from exc
 
     data_cfg = bundle.config["data"]
     tensor = preprocess(image, int(data_cfg["image_size"]), data_cfg["mean"], data_cfg["std"])
 
-    # El trabajo que ocupa CPU sale del event loop; el semáforo acota cuántos corren a la vez.
+    # CPU-bound work leaves the event loop; the semaphore bounds how many run at once.
     async with STATE["semaphore"]:
         inference_start = time.perf_counter()
         result = await asyncio.to_thread(predict_array, bundle, tensor)
@@ -128,21 +136,21 @@ async def predict(
 
 @app.post("/predict_blocking")
 async def predict_blocking(file: UploadFile = File(...)) -> JSONResponse:
-    """Variante **deliberadamente incorrecta**, solo para el experimento de la defensa.
+    """**Deliberately incorrect** control endpoint for the event-loop blocking experiment.
 
-    Ejecuta la inferencia dentro del event loop en vez de delegarla a un hilo. Sirve para
-    medir cuánto se degrada ``/health`` bajo carga y demostrar con números por qué la
-    versión asíncrona es necesaria. Está desactivada salvo que se pida explícitamente.
+    Runs inference inside the event loop instead of offloading it to a thread. It is used
+    to quantify how much ``/health`` degrades under load, demonstrating empirically why
+    the asynchronous design is necessary. Disabled unless ``OILPALM_ENABLE_BLOCKING=1``.
     """
-    if os.environ.get("PALMA_ENABLE_BLOCKING") != "1":
-        raise HTTPException(status_code=404, detail="Endpoint de experimento desactivado")
+    if os.environ.get("OILPALM_ENABLE_BLOCKING") != "1":
+        raise HTTPException(status_code=404, detail="Experimental endpoint disabled")
     bundle = _bundle()
     data_cfg = bundle.config["data"]
     raw = await file.read()
     image = Image.open(io.BytesIO(raw))
     tensor = preprocess(image, int(data_cfg["image_size"]), data_cfg["mean"], data_cfg["std"])
     started = time.perf_counter()
-    result = predict_array(bundle, tensor)  # bloquea el event loop a propósito
+    result = predict_array(bundle, tensor)  # blocks the event loop on purpose
     result["timing_ms"] = {"total": round((time.perf_counter() - started) * 1000, 2)}
     STATE["requests"] += 1
     return JSONResponse(result)

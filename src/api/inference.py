@@ -1,20 +1,19 @@
-"""Motor de inferencia de la API: preprocesamiento, ONNX Runtime y Grad-CAM.
+"""Inference engine of the API: preprocessing, ONNX Runtime prediction and Grad-CAM.
 
-La API usa **dos motores a propósito**:
+The API deliberately uses **two engines**:
 
-* **ONNX Runtime** produce la predicción, porque el enunciado pide servir la sesión ONNX ya
-  verificada; es además el artefacto que se despliega.
-* **PyTorch** calcula el Grad-CAM, porque ONNX Runtime ejecuta solo la pasada hacia
-  adelante y Grad-CAM necesita gradientes respecto a las activaciones intermedias.
+* **ONNX Runtime** produces the prediction, because the verified ONNX session is the
+  deployment artifact.
+* **PyTorch** computes Grad-CAM, because ONNX Runtime executes only the forward pass
+  and Grad-CAM requires gradients with respect to intermediate activations.
 
-Ambos cargan los mismos pesos, y la paridad numérica entre ellos está verificada en la
-fase 3, así que el mapa explica la misma función que produjo la predicción.
+Both load the same weights and their numerical parity is verified at export time, so the
+heatmap explains the same function that produced the prediction.
 """
 from __future__ import annotations
 
 import base64
 import io
-import json
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,19 +23,29 @@ import numpy as np
 import torch
 from PIL import Image, ImageOps
 
-from src.export.onnx_export import make_session
+from src.export.onnx_export import make_session, onnx_path_for
 from src.gradcam.gradcam import gradcam_functional, overlay_heatmap
 from src.models.factory import feature_module
-from src.utils.common import get_logger, load_config, resolve
+from src.utils.common import get_logger, load_config, read_json
 
 LOGGER = get_logger(__name__)
 
 
 def preprocess(image: Image.Image, size: int, mean: list[float], std: list[float]) -> np.ndarray:
-    """Replica exactamente el pipeline de evaluación, sin depender de torchvision.
+    """Reproduce the evaluation pipeline exactly, without depending on torchvision.
 
-    Debe coincidir con ``build_transforms("test", ...)``; ``tests/test_preprocess_parity.py``
-    lo comprueba. Si divergieran, la API serviría una distribución distinta a la evaluada.
+    Must match ``build_transforms("test", ...)``; ``tests/test_preprocess_parity.py``
+    enforces it. Any divergence would make the API serve a different input distribution
+    from the one the model was evaluated on.
+
+    Args:
+        image: decoded PIL image.
+        size: target side length in pixels.
+        mean: per-channel normalisation mean.
+        std: per-channel normalisation standard deviation.
+
+    Returns:
+        Contiguous ``float32`` array of shape ``(1, 3, size, size)``.
     """
     image = ImageOps.exif_transpose(image).convert("RGB")
     if image.size != (size, size):
@@ -47,7 +56,7 @@ def preprocess(image: Image.Image, size: int, mean: list[float], std: list[float
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
-    """Softmax numéricamente estable por filas."""
+    """Numerically stable softmax along the last axis."""
     shifted = logits - logits.max(axis=-1, keepdims=True)
     exponentials = np.exp(shifted)
     return exponentials / exponentials.sum(axis=-1, keepdims=True)
@@ -55,7 +64,7 @@ def softmax(logits: np.ndarray) -> np.ndarray:
 
 @dataclass
 class ModelBundle:
-    """Todo lo que la API necesita para responder, cargado una sola vez al arrancar."""
+    """Everything the API needs to answer a request, loaded once at start-up."""
 
     session: Any
     torch_model: torch.nn.Module
@@ -65,27 +74,36 @@ class ModelBundle:
     input_name: str
     threshold: float
     class_names: list[str]
-    # Grad-CAM registra hooks sobre un modelo compartido: se serializa con un lock.
+    # Grad-CAM registers hooks on a shared model, so calls are serialised with a lock.
     gradcam_lock: threading.Lock
 
 
 def load_bundle(experiment: str = "tuned", config_path: str = "configs/config.yaml") -> ModelBundle:
-    """Carga la sesión ONNX, el modelo PyTorch y los metadatos del experimento."""
+    """Load the ONNX session, the PyTorch model and the experiment metadata.
+
+    Args:
+        experiment: experiment whose model is served.
+        config_path: path of the YAML configuration.
+
+    Returns:
+        The populated :class:`ModelBundle`.
+
+    Raises:
+        FileNotFoundError: if the ONNX model has not been exported yet.
+    """
     from scripts.export_onnx import load_trained
 
     cfg = load_config(config_path)
-    onnx_path = resolve(str(cfg["export"]["onnx_path"]).replace("tuned", experiment))
+    onnx_path = onnx_path_for(cfg, experiment)
     if not onnx_path.exists():
-        raise FileNotFoundError(f"Falta el modelo ONNX: {onnx_path}. Ejecuta scripts.export_onnx primero.")
+        raise FileNotFoundError(f"ONNX model not found: {onnx_path}. Run scripts.export_onnx first.")
 
     session = make_session(onnx_path, int(cfg["api"]["inference_threads"]))
     torch_model, exp_cfg, ckpt = load_trained(cfg, experiment, "cpu")
     torch.set_num_threads(int(cfg["api"]["inference_threads"]))
 
-    results_path = resolve(f"artifacts/logs/{experiment}_results.json")
-    results = json.loads(results_path.read_text(encoding="utf-8")) if results_path.exists() else {}
-    verify_path = resolve(f"artifacts/onnx/verify_{experiment}.json")
-    verify = json.loads(verify_path.read_text(encoding="utf-8")) if verify_path.exists() else {}
+    results = read_json(f"artifacts/logs/{experiment}_results.json") or {}
+    verify = read_json(f"artifacts/onnx/verify_{experiment}.json") or {}
 
     metadata = {
         "experiment": experiment,
@@ -107,7 +125,7 @@ def load_bundle(experiment: str = "tuned", config_path: str = "configs/config.ya
         },
         "dataset": "WiDS Datathon 2019 (Planet, 3 m/px, Borneo)",
     }
-    LOGGER.info("Modelo cargado: %s | umbral %.4f", metadata["architecture"], metadata["decision_threshold"])
+    LOGGER.info("Model loaded: %s | decision threshold %.4f", metadata["architecture"], metadata["decision_threshold"])
 
     return ModelBundle(
         session=session,
@@ -123,7 +141,16 @@ def load_bundle(experiment: str = "tuned", config_path: str = "configs/config.ya
 
 
 def predict_array(bundle: ModelBundle, tensor: np.ndarray) -> dict[str, Any]:
-    """Ejecuta la sesión ONNX sobre un lote ya preprocesado. Es una función bloqueante."""
+    """Run the ONNX session on a preprocessed batch of one image (blocking call).
+
+    Args:
+        bundle: loaded model bundle.
+        tensor: output of :func:`preprocess`.
+
+    Returns:
+        Predicted class, confidence, per-class probabilities, logits, the decision
+        threshold and a low-confidence flag.
+    """
     logits = bundle.session.run(None, {bundle.input_name: tensor})[0]
     probabilities = softmax(logits)[0]
     prob_positive = float(probabilities[1])
@@ -140,12 +167,23 @@ def predict_array(bundle: ModelBundle, tensor: np.ndarray) -> dict[str, Any]:
 
 
 def compute_overlay(bundle: ModelBundle, tensor: np.ndarray, original: Image.Image, class_index: int) -> str:
-    """Calcula el Grad-CAM y devuelve el overlay como PNG en base64. Es bloqueante."""
+    """Compute the Grad-CAM overlay and return it as a base64-encoded PNG (blocking call).
+
+    Args:
+        bundle: loaded model bundle.
+        tensor: output of :func:`preprocess`.
+        original: original image, used as the overlay background.
+        class_index: class to explain.
+
+    Returns:
+        Base64 string of the PNG overlay.
+    """
     batch = torch.from_numpy(tensor)
-    # El modelo es compartido entre peticiones y los hooks mutan su estado: se serializa.
+    # The model is shared across requests and the hooks mutate its state: serialise.
     with bundle.gradcam_lock:
         cam = gradcam_functional(bundle.torch_model, bundle.target_layer, batch, class_index)[0]
-    image_rgb = np.asarray(original.convert("RGB"))
+    # Same EXIF orientation as in preprocess(), so the heatmap aligns with the image.
+    image_rgb = np.asarray(ImageOps.exif_transpose(original).convert("RGB"))
     if image_rgb.shape[:2] != cam.shape:
         cam = np.asarray(Image.fromarray((cam * 255).astype(np.uint8)).resize(
             (image_rgb.shape[1], image_rgb.shape[0]), Image.BILINEAR), dtype=np.float32) / 255.0

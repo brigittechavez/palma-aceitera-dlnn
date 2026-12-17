@@ -1,35 +1,31 @@
-"""Estilo único para todas las figuras del informe.
+"""Shared visual style for every figure of the report.
 
-El informe se entrega en inglés, así que **los rótulos de las figuras van en inglés**:
-una figura en español dentro de un documento en inglés se nota de inmediato. Los
-comentarios y los nombres de las funciones siguen en español, como el resto del proyecto.
-
-Todas las figuras comparten tipografía, tamaños y colores para que el documento se lea
-como una sola pieza y no como una colección de gráficos sueltos.
+All figures use the same typeface, sizes and colours so that the document reads as a
+single coherent piece rather than a collection of unrelated plots.
 """
 from __future__ import annotations
 
 import matplotlib
 
-#: Nombres de clase tal como aparecen en el informe (inglés).
-CLASS_EN: dict[int, str] = {0: "no_palm", 1: "palm"}
+#: Class names as displayed in the figures.
+CLASS_LABELS: dict[int, str] = {0: "no_oil_palm", 1: "oil_palm"}
 
-#: Paleta del informe: azul apagado para la clase negativa, ámbar para la positiva.
-AZUL = "#4a7a96"
-AMBAR = "#d98841"
-GRIS = "#6b6b6b"
-VERDE = "#2e7d5b"
-ROJO = "#a6342b"
+#: Report palette: muted blue for the negative class, amber for the positive class.
+BLUE = "#4a7a96"
+AMBER = "#d98841"
+GREY = "#6b6b6b"
+GREEN = "#2e7d5b"
+RED = "#a6342b"
 
-#: Color por experimento, usado en las curvas de entrenamiento.
-COLOR_EXPERIMENTO = {"baseline": AZUL, "tuned": AMBAR}
+#: Colour per experiment, used in the training curves.
+EXPERIMENT_COLORS = {"baseline": BLUE, "tuned": AMBER}
 
 
 def apply_report_style() -> None:
-    """Fija los rcParams de matplotlib para todas las figuras del informe.
+    """Set the matplotlib ``rcParams`` shared by all report figures.
 
-    Serif para que combine con el cuerpo del informe en LaTeX, tamaños legibles cuando
-    la figura se reduce al ancho de página, y sin marcos superiores ni derechos.
+    Serif type to match the LaTeX body text, font sizes that stay legible when the figure
+    is scaled to page width, and no top or right spines.
     """
     matplotlib.rcParams.update(
         {
@@ -58,10 +54,10 @@ def apply_report_style() -> None:
     )
 
 
-def quitar_ejes(ax) -> None:
-    """Deja solo la imagen: sin marcos, sin marcas, sin rejilla."""
+def hide_axes(ax) -> None:
+    """Show only the image: no spines, ticks or grid."""
     ax.set_xticks([])
     ax.set_yticks([])
     ax.grid(False)
-    for lado in ax.spines.values():
-        lado.set_visible(False)
+    for spine in ax.spines.values():
+        spine.set_visible(False)

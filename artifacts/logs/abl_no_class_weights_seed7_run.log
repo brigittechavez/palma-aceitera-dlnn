@@ -1,0 +1,7 @@
+16:06:28 | INFO | Run: abl_no_class_weights_seed7 (seed 7) -- Tuned recipe without class weights (isolates the imbalance treatment)
+16:06:28 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+16:06:28 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+16:06:29 | INFO | Model efficientnet_b0 | parameters: {'total': 4335998, 'trainable': 4335998, 'frozen': 0}
+16:17:40 | INFO | Threshold selected on validation: 0.3688 (F1 pos 0.9650 vs 0.9648 at 0.5)
+16:17:57 | INFO | TEST at threshold 0.369 -> acc 0.9882 | F1 pos 0.9472 | F1 macro 0.9703 | PR-AUC 0.9842
+16:17:57 | INFO | Results saved; test predictions written to abl_no_class_weights_seed7_test_predictions.csv

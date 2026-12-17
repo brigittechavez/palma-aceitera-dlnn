@@ -1,17 +1,18 @@
-"""Task 2 (electiva): cuantización post-entrenamiento con ONNX Runtime.
+"""Post-training quantization (PTQ) with ONNX Runtime.
 
-La cuantización mapea un rango de valores reales a enteros de 8 bits mediante una escala
-``S`` y un punto cero ``Z``:
+Quantization maps a range of real values to 8-bit integers through a scale ``S`` and a
+zero point ``Z``:
 
-    r = S * (q - Z)          y a la inversa      q = round(r / S) + Z
+    r = S * (q - Z)          and conversely      q = round(r / S) + Z
 
-con ``S = (r_max - r_min) / (q_max - q_min)``. Los pesos se conocen de antemano, así que su
-rango se calcula directamente. Las **activaciones** dependen de la entrada:
+with ``S = (r_max - r_min) / (q_max - q_min)``. Weights are known in advance, so their
+range is computed directly. **Activations** depend on the input:
 
-* La cuantización **dinámica** mide el rango de cada activación en tiempo de ejecución,
-  petición a petición: no necesita datos previos, pero paga ese cálculo en cada inferencia.
-* La cuantización **estática** fija los rangos de antemano recorriendo un conjunto de
-  calibración representativo, y así puede ejecutar la red entera en enteros.
+* **Dynamic** quantization measures the range of each activation at run time, request by
+  request: it needs no calibration data but pays for that computation on every inference.
+* **Static** quantization fixes the ranges beforehand by running a representative
+  calibration set through the network, which allows the whole graph to execute in
+  integer arithmetic.
 """
 from __future__ import annotations
 
@@ -26,10 +27,14 @@ LOGGER = get_logger(__name__)
 
 
 class ImageCalibrationReader:
-    """Alimenta al calibrador estático con imágenes reales de entrenamiento.
+    """Feed the static calibrator with real training images.
 
-    Se usan imágenes de **train**, nunca de test: calibrar con test filtraría información
-    del conjunto de evaluación y las métricas dejarían de ser honestas.
+    Only **training** images are used, never test images: calibrating on the test split
+    would leak information from the evaluation set and bias the reported metrics.
+
+    Args:
+        tensors: preprocessed calibration batches of shape ``(B, 3, H, W)``.
+        input_name: name of the ONNX graph input.
     """
 
     def __init__(self, tensors: list[np.ndarray], input_name: str) -> None:
@@ -38,37 +43,57 @@ class ImageCalibrationReader:
         self._iterator: Iterator[np.ndarray] = iter(tensors)
 
     def get_next(self) -> dict[str, np.ndarray] | None:
-        """Devuelve el siguiente lote de calibración, o None al terminar."""
+        """Return the next calibration batch, or ``None`` when exhausted."""
         batch = next(self._iterator, None)
         return None if batch is None else {self.input_name: batch}
 
     def rewind(self) -> None:
-        """Reinicia el recorrido (algunos métodos de calibración lo requieren)."""
+        """Restart the iteration (required by some calibration methods)."""
         self._iterator = iter(self._tensors)
 
 
 def preprocess_model(src: str | Path, dst: str | Path) -> Path:
-    """Aplica ``quant_pre_process``: fusiona, infiere formas y simplifica el grafo.
+    """Apply ``quant_pre_process``: operator fusion, shape inference and graph simplification.
 
-    ONNX Runtime recomienda este paso antes de cuantizar; sin él, la cuantización estática
-    suele fallar o producir un modelo con muchos más nodos de los necesarios.
+    ONNX Runtime recommends this step before quantizing; without it static quantization
+    often fails or produces a graph with many more nodes than necessary.
+
+    Args:
+        src: FP32 ONNX model.
+        dst: destination of the pre-processed model.
+
+    Returns:
+        Path of the pre-processed model.
     """
     from onnxruntime.quantization.shape_inference import quant_pre_process
 
     src_path, dst_path = resolve(src), resolve(dst)
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     quant_pre_process(str(src_path), str(dst_path), skip_symbolic_shape=False)
-    LOGGER.info("Preprocesado para cuantización: %s", dst_path.name)
+    LOGGER.info("Pre-processed for quantization: %s", dst_path.name)
     return dst_path
 
 
-def quantize_dynamic_model(src: str | Path, dst: str | Path, weight_type: str = "QInt8") -> dict:
-    """Cuantización dinámica: pesos INT8, activaciones en FP32.
+def quantize_dynamic_model(src: str | Path, dst: str | Path, weight_type: str = "QInt8",
+                           per_channel: bool = False, op_types: list[str] | None = None) -> dict:
+    """Dynamic quantization: INT8 weights, activations quantized on the fly.
 
-    Nota práctica: ONNX Runtime solo cuantiza dinámicamente un subconjunto de operadores
-    (principalmente MatMul y Gemm). En una CNN, donde casi todo el cómputo está en Conv,
-    el beneficio en latencia suele ser pequeño o incluso negativo. Es un resultado
-    legítimo y se reporta tal cual.
+    By default ONNX Runtime quantizes ``Conv`` (as ``ConvInteger``) as well as ``MatMul``
+    and ``Gemm``. Every quantized activation is preceded by a ``DynamicQuantizeLinear``
+    node that recomputes its range on each inference, which adds latency, and the weights
+    use a single scale per tensor unless ``per_channel`` is set. Depthwise convolutions,
+    whose output channels have very different weight ranges, are the most damaged by a
+    per-tensor scale.
+
+    Args:
+        src: pre-processed FP32 model.
+        dst: destination of the quantized model.
+        weight_type: ``QuantType`` member name for the weights (``QInt8`` or ``QUInt8``).
+        per_channel: one weight scale per output channel instead of one per tensor.
+        op_types: restrict quantization to these operator types (e.g. ``["MatMul", "Gemm"]``).
+
+    Returns:
+        Output path, size in MB and the quantization settings.
     """
     from onnxruntime.quantization import QuantType, quantize_dynamic
 
@@ -77,10 +102,13 @@ def quantize_dynamic_model(src: str | Path, dst: str | Path, weight_type: str = 
     quantize_dynamic(
         str(src_path), str(dst_path),
         weight_type=getattr(QuantType, weight_type),
+        per_channel=per_channel,
+        op_types_to_quantize=op_types,
         extra_options={"EnableSubgraph": False},
     )
-    LOGGER.info("Cuantización dinámica -> %s (%.2f MB)", dst_path.name, dst_path.stat().st_size / 2**20)
-    return {"path": str(dst_path), "size_mb": round(dst_path.stat().st_size / 2**20, 3), "weight_type": weight_type}
+    LOGGER.info("Dynamic quantization -> %s (%.2f MB)", dst_path.name, dst_path.stat().st_size / 2**20)
+    return {"path": str(dst_path), "size_mb": round(dst_path.stat().st_size / 2**20, 3), "weight_type": weight_type,
+            "per_channel": per_channel, "op_types": op_types or "default"}
 
 
 def quantize_static_model(
@@ -91,16 +119,26 @@ def quantize_static_model(
     quant_format: str = "QDQ",
     calibrate_method: str = "MinMax",
     reduce_range: bool = False,
+    nodes_to_exclude: list[str] | None = None,
+    nodes_to_quantize: list[str] | None = None,
 ) -> dict:
-    """Cuantización estática: pesos y activaciones en INT8, calibrada con datos reales.
+    """Static quantization: INT8 weights and activations, calibrated on real data.
 
     Args:
-        per_channel: una escala por canal de salida en las convoluciones. Suele recuperar
-            buena parte de la precisión perdida, porque los canales tienen rangos distintos.
-        quant_format: ``QDQ`` inserta pares Quantize/Dequantize (recomendado y portable).
-        calibrate_method: ``MinMax``, ``Percentile`` o ``Entropy``.
-        reduce_range: usa 7 bits en los pesos; necesario en CPU sin instrucciones VNNI
-            para evitar desbordamiento en la acumulación.
+        src: pre-processed FP32 model.
+        dst: destination of the quantized model.
+        reader: calibration data reader (training images only).
+        per_channel: one scale per output channel in convolutions. Usually recovers much
+            of the lost accuracy, because channels have very different ranges.
+        quant_format: ``QDQ`` inserts Quantize/Dequantize pairs (recommended, portable).
+        calibrate_method: ``MinMax``, ``Percentile`` or ``Entropy``.
+        reduce_range: use 7-bit weights; required on CPUs without VNNI instructions to
+            avoid overflow in the integer accumulation.
+        nodes_to_exclude: nodes kept in FP32 (mixed precision).
+        nodes_to_quantize: if given, quantize only these nodes (per-layer sensitivity).
+
+    Returns:
+        Output path, size in MB and the quantization settings.
     """
     from onnxruntime.quantization import CalibrationMethod, QuantFormat, QuantType, quantize_static
 
@@ -116,8 +154,10 @@ def quantize_static_model(
         per_channel=per_channel,
         reduce_range=reduce_range,
         calibrate_method=getattr(CalibrationMethod, calibrate_method),
+        nodes_to_exclude=nodes_to_exclude or [],
+        nodes_to_quantize=nodes_to_quantize or [],
     )
-    LOGGER.info("Cuantización estática -> %s (%.2f MB)", dst_path.name, dst_path.stat().st_size / 2**20)
+    LOGGER.info("Static quantization -> %s (%.2f MB)", dst_path.name, dst_path.stat().st_size / 2**20)
     return {
         "path": str(dst_path),
         "size_mb": round(dst_path.stat().st_size / 2**20, 3),
@@ -125,11 +165,19 @@ def quantize_static_model(
         "quant_format": quant_format,
         "calibrate_method": calibrate_method,
         "reduce_range": reduce_range,
+        "nodes_excluded": list(nodes_to_exclude or []),
     }
 
 
 def describe_quantized_ops(path: str | Path) -> dict:
-    """Resume qué operadores quedaron cuantizados, para la tabla de configuración."""
+    """Summarise which operators were quantized, for the configuration table.
+
+    Args:
+        path: ONNX model path.
+
+    Returns:
+        Node count, most frequent operators and the quantization-related operators.
+    """
     import onnx
 
     model = onnx.load(str(resolve(path)))
@@ -147,11 +195,18 @@ def describe_quantized_ops(path: str | Path) -> dict:
 
 
 def cpu_supports_vnni() -> bool:
-    """Indica si la CPU tiene instrucciones VNNI, que aceleran mucho INT8."""
-    try:
-        import subprocess
+    """Detect the VNNI instructions (AVX512-VNNI or AVX-VNNI) used by INT8 GEMM kernels.
 
-        output = subprocess.run(["wmic", "cpu", "get", "name"], capture_output=True, text=True, timeout=10).stdout
-        return "avx512" in output.lower()
+    Without VNNI, the ``vpmaddubsw`` instruction used for u8 x s8 products saturates its
+    16-bit intermediate sums, so 8-bit weights must be restricted to 7 bits
+    (``reduce_range=True``). With VNNI the full 8-bit range is safe and preserves one more
+    bit of weight precision. Flags are read with ``py-cpuinfo``; if they cannot be read
+    the function returns ``False``, the choice that can never overflow.
+    """
+    try:
+        import cpuinfo
+
+        flags = set(cpuinfo.get_cpu_info().get("flags", []))
     except Exception:
         return False
+    return bool(flags & {"avx512vnni", "avx512_vnni", "avxvnni", "avx_vnni"})

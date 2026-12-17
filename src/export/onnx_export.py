@@ -1,18 +1,19 @@
-"""Fase 3: exportación a ONNX, verificación de equivalencia numérica y benchmark.
+"""ONNX export, numerical-equivalence verification and CPU latency benchmark.
 
-Cubre la parte B del enunciado. Tres decisiones importantes que hay que poder defender:
+Three design decisions underpin the export:
 
-* ``model.eval()`` antes de exportar: cambia BatchNorm y Dropout a modo inferencia. Sin eso
-  el grafo exportado congelaría el comportamiento de entrenamiento (BatchNorm usando la
-  estadística del lote y Dropout apagando neuronas), y las predicciones dependerían del
-  tamaño y la composición del lote.
-* ``torch.no_grad()`` durante el trazado: evita construir el grafo de autograd, que no se
-  usa en inferencia y solo añade memoria y nodos innecesarios.
-* ``dynamic_axes`` en el eje 0: permite servir cualquier tamaño de lote con el mismo
-  archivo, lo que es imprescindible para una API que recibe peticiones de tamaño variable.
+* ``model.eval()`` before exporting switches BatchNorm and Dropout to inference mode.
+  Without it the exported graph would freeze training behaviour (BatchNorm using batch
+  statistics, Dropout zeroing activations) and predictions would depend on the size and
+  composition of the batch.
+* ``torch.no_grad()`` during tracing avoids building the autograd graph, which is never
+  used at inference time and would only add memory and superfluous nodes.
+* ``dynamic_axes`` on axis 0 lets a single file serve any batch size, which is essential
+  for an API that receives requests of variable size.
 """
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +25,24 @@ from src.utils.common import get_logger, resolve
 LOGGER = get_logger(__name__)
 
 
+def onnx_path_for(cfg: dict, experiment: str) -> Path:
+    """Return the ONNX path of an experiment, derived from ``cfg["export"]["onnx_path"]``.
+
+    The configured path names the tuned model (e.g. ``artifacts/onnx/oilpalm_tuned.onnx``);
+    other experiments share its folder and prefix (``oilpalm_<experiment>.onnx``).
+
+    Args:
+        cfg: full configuration.
+        experiment: experiment name.
+
+    Returns:
+        Absolute path of the experiment's ONNX file.
+    """
+    base = Path(cfg["export"]["onnx_path"])
+    prefix = base.stem.rsplit("_", 1)[0] if "_" in base.stem else base.stem
+    return resolve(base.parent / f"{prefix}_{experiment}{base.suffix}")
+
+
 def export_onnx(
     model: nn.Module,
     output_path: str | Path,
@@ -33,19 +52,28 @@ def export_onnx(
     output_name: str = "logits",
     device: str = "cpu",
 ) -> Path:
-    """Exporta el modelo a ONNX con eje de lote dinámico.
+    """Export the model to ONNX with a dynamic batch axis.
+
+    Args:
+        model: trained PyTorch model.
+        output_path: destination ``.onnx`` path.
+        image_size: spatial size of the dummy input used for tracing.
+        opset: ONNX opset version.
+        input_name: name of the graph input.
+        output_name: name of the graph output.
+        device: device on which tracing runs.
 
     Returns:
-        Ruta del archivo .onnx generado.
+        Path of the generated ``.onnx`` file.
     """
     path = resolve(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     model = model.to(device)
-    model.eval()  # imprescindible: fija BatchNorm y Dropout en modo inferencia
+    model.eval()  # required: puts BatchNorm and Dropout in inference mode
     dummy = torch.randn(1, 3, image_size, image_size, device=device)
 
-    with torch.no_grad():  # no se necesita grafo de autograd para trazar la inferencia
+    with torch.no_grad():  # no autograd graph is needed to trace inference
         torch.onnx.export(
             model,
             dummy,
@@ -57,16 +85,23 @@ def export_onnx(
             do_constant_folding=True,
             dynamo=False,
         )
-    LOGGER.info("Modelo exportado a %s (%.2f MB)", path, path.stat().st_size / 2**20)
+    LOGGER.info("Model exported to %s (%.2f MB)", path, path.stat().st_size / 2**20)
     return path
 
 
 def check_structure(path: str | Path) -> dict:
-    """Valida el grafo ONNX y resume su estructura."""
+    """Validate the ONNX graph with ``onnx.checker`` and summarise its structure.
+
+    Args:
+        path: path of the ``.onnx`` file.
+
+    Returns:
+        IR version, opset, node counts, most frequent operators and I/O signature.
+    """
     import onnx
 
     model = onnx.load(str(resolve(path)))
-    onnx.checker.check_model(model)  # lanza excepción si el grafo es inválido
+    onnx.checker.check_model(model)  # raises if the graph is invalid
     ops: dict[str, int] = {}
     for node in model.graph.node:
         ops[node.op_type] = ops.get(node.op_type, 0) + 1
@@ -86,10 +121,18 @@ def check_structure(path: str | Path) -> dict:
 
 
 def make_session(path: str | Path, num_threads: int = 4, provider: str = "CPUExecutionProvider"):
-    """Crea una sesión de ONNX Runtime con el número de hilos fijado.
+    """Create an ONNX Runtime session with a fixed thread count.
 
-    Fijar los hilos es lo que hace justa la comparación de latencia contra PyTorch, que se
-    configura con el mismo valor.
+    Pinning the intra-op thread count to the value used for PyTorch is what makes the
+    latency comparison between the two engines fair.
+
+    Args:
+        path: path of the ``.onnx`` file.
+        num_threads: intra-op threads.
+        provider: execution provider; falls back to CPU if unavailable.
+
+    Returns:
+        An ``onnxruntime.InferenceSession``.
     """
     import onnxruntime as ort
 
@@ -102,6 +145,12 @@ def make_session(path: str | Path, num_threads: int = 4, provider: str = "CPUExe
     return ort.InferenceSession(str(resolve(path)), options, providers=providers)
 
 
+def _softmax(x: np.ndarray) -> np.ndarray:
+    """Numerically stable row-wise softmax."""
+    e = np.exp(x - x.max(axis=1, keepdims=True))
+    return e / e.sum(axis=1, keepdims=True)
+
+
 @torch.no_grad()
 def verify_parity(
     model: nn.Module,
@@ -109,10 +158,16 @@ def verify_parity(
     batches: list[torch.Tensor],
     input_name: str = "input",
 ) -> dict:
-    """Compara numéricamente PyTorch en modo eager contra ONNX Runtime.
+    """Compare eager PyTorch and ONNX Runtime numerically on the same inputs.
 
-    Reporta la máxima diferencia absoluta de los logits y el acuerdo de la predicción
-    Top-1, que son las dos filas que pide la tabla B del enunciado.
+    Args:
+        model: reference PyTorch model.
+        session: ONNX Runtime session of the exported model.
+        batches: input batches (already preprocessed).
+        input_name: name of the graph input.
+
+    Returns:
+        Maximum absolute logit and probability differences and the Top-1 agreement.
     """
     model.eval()
     max_abs_diff = 0.0
@@ -122,12 +177,7 @@ def verify_parity(
         torch_logits = model(batch).cpu().numpy()
         onnx_logits = session.run(None, {input_name: batch.cpu().numpy()})[0]
         max_abs_diff = max(max_abs_diff, float(np.abs(torch_logits - onnx_logits).max()))
-
-        def softmax(x: np.ndarray) -> np.ndarray:
-            e = np.exp(x - x.max(axis=1, keepdims=True))
-            return e / e.sum(axis=1, keepdims=True)
-
-        max_prob_diff = max(max_prob_diff, float(np.abs(softmax(torch_logits) - softmax(onnx_logits)).max()))
+        max_prob_diff = max(max_prob_diff, float(np.abs(_softmax(torch_logits) - _softmax(onnx_logits)).max()))
         agree += int((torch_logits.argmax(1) == onnx_logits.argmax(1)).sum())
         total += len(batch)
 
@@ -150,13 +200,24 @@ def benchmark(
     input_name: str = "input",
     num_threads: int = 4,
 ) -> list[dict]:
-    """Mide latencia media, P50, P95 y throughput de PyTorch (CPU) y ONNX Runtime.
+    """Measure mean, P50, P95 latency and throughput of PyTorch (CPU) and ONNX Runtime.
 
-    Ambos motores se ejecutan con el mismo número de hilos y sobre la misma entrada
-    sintética, para que la comparación sea atribuible solo al motor.
+    Both engines run with the same thread count on the same synthetic input, so any
+    difference is attributable to the engine alone.
+
+    Args:
+        model: PyTorch model, or ``None`` to benchmark ONNX Runtime only.
+        session: ONNX Runtime session.
+        batch_sizes: batch sizes to measure.
+        image_size: spatial size of the synthetic input.
+        runs: timed iterations per configuration.
+        warmup: untimed iterations before measuring.
+        input_name: name of the graph input.
+        num_threads: intra-op threads for PyTorch.
+
+    Returns:
+        One summary dict per (engine, batch size).
     """
-    import time
-
     torch.set_num_threads(num_threads)
     results: list[dict] = []
 
@@ -189,7 +250,7 @@ def benchmark(
 
 
 def _summarize(engine: str, batch_size: int, times_ms: list[float], threads: int) -> dict:
-    """Resume una serie de latencias en las estadísticas que pide el informe."""
+    """Reduce a series of latencies to the statistics reported in the results tables."""
     array = np.array(times_ms)
     return {
         "engine": engine,

@@ -1,8 +1,8 @@
-"""Verifica que el preprocesamiento de la API coincide con el de evaluación.
+"""Tests that the API preprocessing matches the evaluation transform.
 
-Es la prueba más importante del servicio: si divergieran aunque fuera un poco, el modelo
-en producción vería una distribución distinta a la que se midió en test, y las métricas del
-informe no describirían lo que realmente hace la API.
+This is the most important test of the service: if the two pipelines diverged even
+slightly, the deployed model would see a different input distribution from the one
+measured on the test split, and the reported metrics would not describe the API.
 """
 from __future__ import annotations
 
@@ -13,12 +13,9 @@ from PIL import Image
 
 from src.api.inference import preprocess, softmax
 from src.data.transforms import build_transforms
+from src.utils.common import load_config
 
-DATA_CFG = {
-    "image_size": 256,
-    "mean": [0.485, 0.456, 0.406],
-    "std": [0.229, 0.224, 0.225],
-}
+DATA_CFG = {key: load_config()["data"][key] for key in ("image_size", "mean", "std")}
 
 
 def random_image(size: tuple[int, int], seed: int = 0) -> Image.Image:
@@ -28,23 +25,24 @@ def random_image(size: tuple[int, int], seed: int = 0) -> Image.Image:
 
 @pytest.mark.parametrize("size", [(256, 256), (300, 300), (256, 200)])
 def test_api_preprocess_matches_eval_transform(size: tuple[int, int]) -> None:
-    """La ruta PIL+NumPy de la API y la ruta torchvision de evaluación deben coincidir."""
+    """The PIL + NumPy path of the API and the torchvision evaluation path must agree."""
     image = random_image(size, seed=sum(size))
-    api_tensor = preprocess(image, DATA_CFG["image_size"], DATA_CFG["mean"], DATA_CFG["std"])
+    side = DATA_CFG["image_size"]
+    api_tensor = preprocess(image, side, DATA_CFG["mean"], DATA_CFG["std"])
 
     transform = build_transforms("test", DATA_CFG)
     torch_input = torch.from_numpy(np.asarray(image)).permute(2, 0, 1)
     eval_tensor = transform(torch_input).unsqueeze(0).numpy()
 
-    assert api_tensor.shape == eval_tensor.shape == (1, 3, 256, 256)
-    # Tolerancia amplia solo para imágenes que requieren redimensionado (interpolación
-    # distinta entre PIL y torchvision); para 256x256 debe ser prácticamente exacto.
-    tolerance = 1e-5 if size == (256, 256) else 0.25
+    assert api_tensor.shape == eval_tensor.shape == (1, 3, side, side)
+    # A wide tolerance only for inputs that need resizing (PIL and torchvision interpolate
+    # differently); at the native size the two paths must be practically identical.
+    tolerance = 1e-5 if size == (side, side) else 0.25
     assert np.abs(api_tensor - eval_tensor).max() < tolerance
 
 
 def test_preprocess_normalization_is_correct() -> None:
-    """Un píxel conocido debe transformarse al valor que dicta la fórmula de normalización."""
+    """A known pixel value must map to the value given by the normalisation formula."""
     image = Image.fromarray(np.full((256, 256, 3), 255, dtype=np.uint8))
     tensor = preprocess(image, 256, DATA_CFG["mean"], DATA_CFG["std"])
     for channel, (mean, std) in enumerate(zip(DATA_CFG["mean"], DATA_CFG["std"])):
@@ -52,14 +50,14 @@ def test_preprocess_normalization_is_correct() -> None:
 
 
 def test_preprocess_output_is_contiguous_float32() -> None:
-    """ONNX Runtime exige float32 contiguo; si no, falla o copia en silencio."""
+    """ONNX Runtime requires contiguous float32 input; otherwise it fails or copies silently."""
     tensor = preprocess(random_image((256, 256)), 256, DATA_CFG["mean"], DATA_CFG["std"])
     assert tensor.dtype == np.float32
     assert tensor.flags["C_CONTIGUOUS"]
 
 
 def test_grayscale_and_rgba_are_converted() -> None:
-    """Las imágenes en escala de grises o con canal alfa deben convertirse a 3 canales."""
+    """Greyscale, RGBA and palette images must be converted to three channels."""
     for mode in ("L", "RGBA", "P"):
         image = random_image((256, 256)).convert(mode)
         assert preprocess(image, 256, DATA_CFG["mean"], DATA_CFG["std"]).shape == (1, 3, 256, 256)
@@ -73,6 +71,6 @@ def test_softmax_matches_torch() -> None:
 
 
 def test_softmax_is_numerically_stable() -> None:
-    """Logits grandes no deben desbordar."""
+    """Large logits must not overflow."""
     out = softmax(np.array([[1000.0, 999.0]], dtype=np.float32))
     assert np.isfinite(out).all() and out.sum() == pytest.approx(1.0)

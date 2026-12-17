@@ -1,11 +1,12 @@
-"""Fase 5: prueba de carga concurrente del servicio (tabla D del enunciado).
+"""Concurrent load test of the inference service.
 
-Además de las métricas pedidas, mide la latencia de ``/health`` **mientras** el servicio
-está bajo carga. Ese número es la evidencia empírica de que el manejo asíncrono mantiene
-libre el event loop, que es una de las tres preguntas de la defensa.
+Besides the standard throughput and latency metrics, it measures the latency of
+``/health`` **while** the service is under load. That number is the empirical evidence
+that asynchronous request handling keeps the event loop free.
 
-Uso:
+Usage (with the API running):
     python -m scripts.stress_test --clients 20 --requests-per-client 10
+    python -m scripts.stress_test --include-blocking   # server started with OILPALM_ENABLE_BLOCKING=1
 """
 from __future__ import annotations
 
@@ -19,13 +20,17 @@ import httpx
 import numpy as np
 import pandas as pd
 
-from src.utils.common import get_logger, load_config, resolve, save_json
+from src.utils.common import device_info, get_logger, load_config, resolve, save_json
 
 LOGGER = get_logger(__name__)
 
 
 async def wait_until_ready(base_url: str, timeout: float = 120.0) -> dict:
-    """Espera a que el servicio responda en /health."""
+    """Poll ``/health`` until the service answers.
+
+    Raises:
+        TimeoutError: if the service does not answer within ``timeout`` seconds.
+    """
     deadline = time.time() + timeout
     async with httpx.AsyncClient(timeout=10.0) as client:
         while time.time() < deadline:
@@ -36,13 +41,17 @@ async def wait_until_ready(base_url: str, timeout: float = 120.0) -> dict:
             except Exception:
                 pass
             await asyncio.sleep(1.0)
-    raise TimeoutError(f"El servicio no respondió en {base_url} tras {timeout}s")
+    raise TimeoutError(f"The service at {base_url} did not answer within {timeout} s")
 
 
 async def one_client(
     client: httpx.AsyncClient, url: str, payloads: list[tuple[str, bytes]], repetitions: int, gradcam: bool
 ) -> list[dict]:
-    """Un cliente que envía ``repetitions`` peticiones de forma secuencial."""
+    """Simulate one client that sends ``repetitions`` requests sequentially.
+
+    Returns:
+        One record per request with status, client-side latency and server timings.
+    """
     records = []
     for i in range(repetitions):
         name, content = payloads[i % len(payloads)]
@@ -68,7 +77,7 @@ async def one_client(
 
 
 async def health_probe(base_url: str, stop: asyncio.Event) -> list[float]:
-    """Sondea /health cada 100 ms mientras dura la carga, y registra su latencia."""
+    """Probe ``/health`` every 100 ms for the duration of the load and record its latency."""
     latencies: list[float] = []
     async with httpx.AsyncClient(timeout=30.0) as client:
         while not stop.is_set():
@@ -83,21 +92,31 @@ async def health_probe(base_url: str, stop: asyncio.Event) -> list[float]:
 
 
 def summarize(records: list[dict], wall_time: float, clients: int, label: str) -> dict:
-    """Resume las métricas que pide la tabla D."""
+    """Aggregate the request records of one scenario.
+
+    Args:
+        records: per-request records from :func:`one_client`.
+        wall_time: wall-clock duration of the scenario in seconds.
+        clients: number of concurrent clients.
+        label: scenario description.
+
+    Returns:
+        Success/error counts, client-side latency percentiles and throughput.
+    """
     successes = [r for r in records if r["ok"]]
     latencies = np.array([r["latency_ms"] for r in successes]) if successes else np.array([0.0])
     return {
-        "escenario": label,
-        "clientes_concurrentes": clients,
-        "peticiones_totales": len(records),
-        "exitosas": len(successes),
-        "tasa_error_pct": round(100 * (len(records) - len(successes)) / max(len(records), 1), 3),
-        "latencia_media_ms": round(float(latencies.mean()), 2),
-        "latencia_p50_ms": round(float(np.percentile(latencies, 50)), 2),
-        "latencia_p95_ms": round(float(np.percentile(latencies, 95)), 2),
-        "latencia_p99_ms": round(float(np.percentile(latencies, 99)), 2),
-        "latencia_max_ms": round(float(latencies.max()), 2),
-        "duracion_total_s": round(wall_time, 2),
+        "scenario": label,
+        "concurrent_clients": clients,
+        "total_requests": len(records),
+        "successful": len(successes),
+        "error_rate_pct": round(100 * (len(records) - len(successes)) / max(len(records), 1), 3),
+        "latency_mean_ms": round(float(latencies.mean()), 2),
+        "latency_p50_ms": round(float(np.percentile(latencies, 50)), 2),
+        "latency_p95_ms": round(float(np.percentile(latencies, 95)), 2),
+        "latency_p99_ms": round(float(np.percentile(latencies, 99)), 2),
+        "latency_max_ms": round(float(latencies.max()), 2),
+        "total_duration_s": round(wall_time, 2),
         "rps": round(len(records) / wall_time, 2),
     }
 
@@ -106,7 +125,12 @@ async def run_scenario(
     base_url: str, endpoint: str, payloads: list[tuple[str, bytes]], clients: int,
     repetitions: int, gradcam: bool, label: str, probe_health: bool = True,
 ) -> dict:
-    """Ejecuta un escenario de carga y devuelve su resumen."""
+    """Run one load scenario, optionally probing ``/health`` concurrently.
+
+    Returns:
+        The scenario summary, extended with ``/health`` latency under load and the
+        mean server-side inference and Grad-CAM times.
+    """
     url = f"{base_url}{endpoint}"
     stop = asyncio.Event()
     probe_task = asyncio.create_task(health_probe(base_url, stop)) if probe_health else None
@@ -118,27 +142,27 @@ async def run_scenario(
     wall_time = time.perf_counter() - start
 
     stop.set()
-    health_latencies = [v for v in (await probe_task if probe_task else []) if v == v]
+    health_latencies = [v for v in (await probe_task if probe_task else []) if v == v]  # drop NaN
 
     records = [r for batch in batches for r in batch]
     summary = summarize(records, wall_time, clients, label)
     if health_latencies:
-        summary["health_p50_bajo_carga_ms"] = round(float(np.percentile(health_latencies, 50)), 2)
-        summary["health_p99_bajo_carga_ms"] = round(float(np.percentile(health_latencies, 99)), 2)
-        summary["health_sondeos"] = len(health_latencies)
+        summary["health_p50_under_load_ms"] = round(float(np.percentile(health_latencies, 50)), 2)
+        summary["health_p99_under_load_ms"] = round(float(np.percentile(health_latencies, 99)), 2)
+        summary["health_probes"] = len(health_latencies)
     server_times = [r["server_inference_ms"] for r in records if r.get("server_inference_ms") is not None]
     if server_times:
-        summary["inferencia_servidor_media_ms"] = round(statistics.mean(server_times), 2)
+        summary["server_inference_mean_ms"] = round(statistics.mean(server_times), 2)
     gradcam_times = [r["server_gradcam_ms"] for r in records if r.get("server_gradcam_ms")]
     if gradcam_times:
-        summary["gradcam_servidor_media_ms"] = round(statistics.mean(gradcam_times), 2)
+        summary["server_gradcam_mean_ms"] = round(statistics.mean(gradcam_times), 2)
     LOGGER.info("%s -> %s", label, {k: summary[k] for k in
-                ("exitosas", "tasa_error_pct", "latencia_media_ms", "latencia_p99_ms", "rps")})
+                ("successful", "error_rate_pct", "latency_mean_ms", "latency_p99_ms", "rps")})
     return summary
 
 
 def load_payloads(n: int = 8) -> list[tuple[str, bytes]]:
-    """Toma imágenes reales del conjunto de test como cuerpo de las peticiones."""
+    """Use real test-split images as request bodies."""
     cfg = load_config()
     manifest = pd.read_csv(resolve(cfg["data"]["manifest"]), dtype={"zone": str, "year": str})
     raw_root = resolve(cfg["data"]["raw_root"])
@@ -147,41 +171,43 @@ def load_payloads(n: int = 8) -> list[tuple[str, bytes]]:
 
 
 async def main_async(args: argparse.Namespace) -> None:
+    logger = get_logger(__name__, log_file="artifacts/logs/stress_run.log")
     base_url = args.base_url.rstrip("/")
     info = await wait_until_ready(base_url)
-    LOGGER.info("Servicio listo: %s", info["model"]["architecture"])
+    logger.info("Service ready: %s | client hardware: %s", info["model"]["architecture"], device_info())
     payloads = load_payloads()
 
     scenarios = [
         await run_scenario(base_url, "/predict", payloads, 1, args.requests_per_client, True,
-                           "1 cliente, con Grad-CAM (referencia)"),
+                           "1 client, with Grad-CAM (reference)"),
         await run_scenario(base_url, "/predict", payloads, args.clients, args.requests_per_client, True,
-                           f"{args.clients} clientes, con Grad-CAM"),
+                           f"{args.clients} clients, with Grad-CAM"),
         await run_scenario(base_url, "/predict", payloads, args.clients, args.requests_per_client, False,
-                           f"{args.clients} clientes, sin Grad-CAM"),
+                           f"{args.clients} clients, without Grad-CAM"),
     ]
     if args.include_blocking:
         scenarios.append(await run_scenario(base_url, "/predict_blocking", payloads, args.clients,
                                             args.requests_per_client, False,
-                                            f"{args.clients} clientes, endpoint BLOQUEANTE (experimento)"))
+                                            f"{args.clients} clients, BLOCKING endpoint (control)"))
 
     frame = pd.DataFrame(scenarios)
     out_csv = resolve("artifacts/stress/stress_results.csv")
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     frame.to_csv(out_csv, index=False)
-    save_json({"base_url": base_url, "model": info["model"], "scenarios": scenarios},
-              "artifacts/stress/stress_results.json")
-    LOGGER.info("\n%s", frame.to_string(index=False))
-    LOGGER.info("Guardado en %s", out_csv)
+    save_json({"base_url": base_url, "model": info["model"], "client_hardware": device_info(),
+               "scenarios": scenarios}, "artifacts/stress/stress_results.json")
+    logger.info("\n%s", frame.to_string(index=False))
+    logger.info("Written to %s", out_csv)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prueba de carga de la API")
+    stress_cfg = load_config()["stress"]
+    parser = argparse.ArgumentParser(description="Concurrent load test of the inference API")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
-    parser.add_argument("--clients", type=int, default=20)
-    parser.add_argument("--requests-per-client", type=int, default=10)
+    parser.add_argument("--clients", type=int, default=int(stress_cfg["clients"]))
+    parser.add_argument("--requests-per-client", type=int, default=int(stress_cfg["requests_per_client"]))
     parser.add_argument("--include-blocking", action="store_true",
-                        help="Añade el escenario con el endpoint bloqueante (requiere PALMA_ENABLE_BLOCKING=1)")
+                        help="add the blocking-endpoint control scenario (requires OILPALM_ENABLE_BLOCKING=1)")
     asyncio.run(main_async(parser.parse_args()))
 
 

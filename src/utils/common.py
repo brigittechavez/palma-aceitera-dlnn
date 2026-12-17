@@ -1,4 +1,4 @@
-"""Utilidades compartidas: configuración, semillas, rutas y logging."""
+"""Shared utilities: configuration, seeding, path resolution and logging."""
 from __future__ import annotations
 
 import json
@@ -14,9 +14,14 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+#: Environment variable that relocates the ``artifacts/`` tree (checkpoints, ONNX
+#: models, logs). On Colab it points to a Google Drive folder so that trained
+#: weights survive the end of the runtime and are reused by the next session.
+ARTIFACTS_ENV = "OILPALM_ARTIFACTS"
+
 
 def load_config(path: str | Path = "configs/config.yaml") -> dict[str, Any]:
-    """Carga el YAML de configuración desde la raíz del proyecto."""
+    """Load the YAML configuration, resolving relative paths against the repository root."""
     cfg_path = Path(path)
     if not cfg_path.is_absolute():
         cfg_path = PROJECT_ROOT / cfg_path
@@ -25,34 +30,53 @@ def load_config(path: str | Path = "configs/config.yaml") -> dict[str, Any]:
 
 
 def set_seed(seed: int, deterministic: bool = False) -> None:
-    """Fija las semillas de random, numpy y torch."""
+    """Seed ``random``, ``numpy`` and ``torch`` (CPU and all CUDA devices).
+
+    Args:
+        seed: global seed.
+        deterministic: if True, force deterministic cuDNN kernels (slower); otherwise
+            enable the cuDNN autotuner, which is the usual choice for training.
+    """
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
-    if deterministic:
-        torch.backends.cudnn.deterministic = True
-        torch.backends.cudnn.benchmark = False
-    else:
-        torch.backends.cudnn.benchmark = True
+    torch.backends.cudnn.deterministic = deterministic
+    torch.backends.cudnn.benchmark = not deterministic
+
+
+def artifacts_root() -> Path:
+    """Return the directory that holds all generated artifacts."""
+    override = os.environ.get(ARTIFACTS_ENV)
+    return Path(override) if override else PROJECT_ROOT / "artifacts"
 
 
 def resolve(path: str | Path) -> Path:
-    """Convierte una ruta relativa del config en absoluta respecto a la raíz."""
+    """Turn a repository-relative path into an absolute one.
+
+    Paths under ``artifacts/`` are redirected to :func:`artifacts_root`, so every
+    module transparently reads and writes the persistent location when
+    ``OILPALM_ARTIFACTS`` is set.
+    """
     p = Path(path)
-    return p if p.is_absolute() else PROJECT_ROOT / p
+    if p.is_absolute():
+        return p
+    parts = p.parts
+    if parts and parts[0] == "artifacts":
+        return artifacts_root().joinpath(*parts[1:])
+    return PROJECT_ROOT / p
 
 
 def ensure_dir(path: str | Path) -> Path:
-    """Crea el directorio (incluidos los padres) y lo devuelve."""
+    """Create a directory (and its parents) and return its absolute path."""
     p = resolve(path)
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
 def save_json(obj: Any, path: str | Path) -> Path:
-    """Guarda un objeto como JSON legible."""
+    """Write ``obj`` as indented UTF-8 JSON."""
     p = resolve(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     with open(p, "w", encoding="utf-8") as fh:
@@ -60,28 +84,54 @@ def save_json(obj: Any, path: str | Path) -> Path:
     return p
 
 
-def get_logger(name: str) -> logging.Logger:
-    """Logger con formato uniforme hacia stdout."""
+def read_json(path: str | Path) -> Any:
+    """Read a JSON file; return ``None`` when it does not exist."""
+    p = resolve(path)
+    if not p.exists():
+        return None
+    with open(p, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def get_logger(name: str, log_file: str | Path | None = None) -> logging.Logger:
+    """Logger with a uniform format on stdout and, optionally, a log file.
+
+    Args:
+        name: logger name (normally ``__name__``).
+        log_file: optional path; the same records are appended to it, which keeps
+            a persistent record of every run under ``artifacts/logs``.
+    """
     logger = logging.getLogger(name)
+    fmt = logging.Formatter("%(asctime)s | %(levelname)s | %(message)s", "%H:%M:%S")
     if not logger.handlers:
         handler = logging.StreamHandler()
-        handler.setFormatter(logging.Formatter("%(asctime)s | %(levelname)s | %(message)s", "%H:%M:%S"))
+        handler.setFormatter(fmt)
         logger.addHandler(handler)
         logger.setLevel(logging.INFO)
-        # Sin esto cada línea sale dos veces en cuanto otra librería (onnxruntime.quantization,
-        # por ejemplo) llama a logging.basicConfig y añade un handler a la raíz.
+        # Without this, every record is printed twice as soon as a third-party library
+        # (e.g. onnxruntime.quantization) calls logging.basicConfig on the root logger.
         logger.propagate = False
+    if log_file is not None:
+        target = resolve(log_file)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        already = any(isinstance(h, logging.FileHandler) and Path(h.baseFilename) == target
+                      for h in logger.handlers)
+        if not already:
+            file_handler = logging.FileHandler(target, encoding="utf-8")
+            file_handler.setFormatter(fmt)
+            logger.addHandler(file_handler)
     return logger
 
 
 def device_info() -> dict[str, Any]:
-    """Describe el hardware y las versiones, para documentar los benchmarks."""
+    """Describe the hardware and library versions, so every benchmark is reproducible."""
     import platform
 
     info = {
         "python": platform.python_version(),
         "torch": torch.__version__,
         "os": f"{platform.system()} {platform.release()}",
+        "cpu": platform.processor() or platform.machine(),
         "cpu_count": os.cpu_count(),
         "cuda_available": torch.cuda.is_available(),
     }

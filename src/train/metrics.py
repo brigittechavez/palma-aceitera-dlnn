@@ -1,10 +1,10 @@
-"""Métricas de clasificación binaria desbalanceada, implementadas desde cero con NumPy.
+"""Metrics for imbalanced binary classification, implemented from first principles with NumPy.
 
-No se usa scikit-learn: la política de control de aplicaciones de Windows de este equipo
-bloquea una de sus DLL. Implementarlas a mano evita la dependencia y hace explícito el
-cálculo, que es justamente lo que hay que defender ante el panel.
+scikit-learn is deliberately not a dependency: implementing the metrics explicitly keeps
+the computation transparent and auditable, and avoids a heavy native dependency in the
+inference environment.
 
-Todas las funciones trabajan sobre la probabilidad de la clase positiva (``con_palma``).
+Every function operates on the probability of the positive class (``oil_palm``).
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import numpy as np
 
 
 def confusion(labels: np.ndarray, preds: np.ndarray) -> tuple[int, int, int, int]:
-    """Matriz de confusión binaria como ``(tn, fp, fn, tp)``."""
+    """Binary confusion matrix as ``(tn, fp, fn, tp)``."""
     labels = labels.astype(bool)
     preds = preds.astype(bool)
     tp = int(np.sum(labels & preds))
@@ -23,15 +23,22 @@ def confusion(labels: np.ndarray, preds: np.ndarray) -> tuple[int, int, int, int
 
 
 def _safe_div(numerator: float, denominator: float) -> float:
-    """División que devuelve 0.0 cuando el denominador es 0 (clase ausente)."""
+    """Division that returns 0.0 when the denominator is 0 (absent class)."""
     return float(numerator / denominator) if denominator else 0.0
 
 
 def roc_auc(labels: np.ndarray, probs: np.ndarray) -> float:
-    """Área bajo la curva ROC mediante el estadístico de Mann-Whitney U.
+    """Area under the ROC curve via the Mann-Whitney U statistic.
 
-    Equivale a la probabilidad de que un positivo al azar reciba mayor puntuación que un
-    negativo al azar. Se usan rangos promediados para tratar correctamente los empates.
+    Equals the probability that a random positive receives a higher score than a random
+    negative. Averaged ranks are used so that ties are handled correctly.
+
+    Args:
+        labels: ground-truth labels (0/1).
+        probs: positive-class probabilities.
+
+    Returns:
+        ROC-AUC, or NaN if only one class is present.
     """
     positives = labels == 1
     n_pos, n_neg = int(positives.sum()), int((~positives).sum())
@@ -45,16 +52,23 @@ def roc_auc(labels: np.ndarray, probs: np.ndarray) -> float:
         j = i
         while j + 1 < len(sorted_probs) and sorted_probs[j + 1] == sorted_probs[i]:
             j += 1
-        ranks[order[i : j + 1]] = 0.5 * (i + j) + 1.0  # rango promedio, base 1
+        ranks[order[i : j + 1]] = 0.5 * (i + j) + 1.0  # average rank, 1-based
         i = j + 1
     return float((ranks[positives].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg))
 
 
 def average_precision(labels: np.ndarray, probs: np.ndarray) -> float:
-    """Precisión promedio (área bajo la curva precisión-recall).
+    """Average precision (area under the precision-recall curve).
 
-    Se calcula como ``sum_n (R_n - R_{n-1}) * P_n`` recorriendo las predicciones ordenadas
-    de mayor a menor probabilidad, que es el estimador estándar y no interpola.
+    Computed as ``sum_n (R_n - R_{n-1}) * P_n`` over predictions sorted by decreasing
+    probability; this is the standard, non-interpolated estimator.
+
+    Args:
+        labels: ground-truth labels (0/1).
+        probs: positive-class probabilities.
+
+    Returns:
+        Average precision, or NaN if there are no positives.
     """
     if labels.sum() == 0:
         return float("nan")
@@ -68,12 +82,16 @@ def average_precision(labels: np.ndarray, probs: np.ndarray) -> float:
 
 
 def compute_metrics(labels: np.ndarray, probs: np.ndarray, threshold: float = 0.5) -> dict[str, float]:
-    """Conjunto de métricas que se reporta en todas las fases del proyecto.
+    """Compute the metric set reported throughout the project.
 
     Args:
-        labels: etiquetas verdaderas (0/1).
-        probs: probabilidad de la clase positiva.
-        threshold: umbral de decisión.
+        labels: ground-truth labels (0/1).
+        probs: positive-class probabilities.
+        threshold: decision threshold.
+
+    Returns:
+        Accuracy, per-class and macro F1, precision/recall of the positive class, the
+        confusion counts and, when both classes are present, ROC-AUC and PR-AUC.
     """
     labels = np.asarray(labels).astype(int)
     probs = np.asarray(probs, dtype=np.float64)
@@ -83,7 +101,7 @@ def compute_metrics(labels: np.ndarray, probs: np.ndarray, threshold: float = 0.
     precision_pos = _safe_div(tp, tp + fp)
     recall_pos = _safe_div(tp, tp + fn)
     f1_pos = _safe_div(2 * precision_pos * recall_pos, precision_pos + recall_pos)
-    # F1 de la clase negativa, para poder promediar (macro).
+    # F1 of the negative class, required for the macro average.
     precision_neg = _safe_div(tn, tn + fn)
     recall_neg = _safe_div(tn, tn + fp)
     f1_neg = _safe_div(2 * precision_neg * recall_neg, precision_neg + recall_neg)
@@ -105,10 +123,20 @@ def compute_metrics(labels: np.ndarray, probs: np.ndarray, threshold: float = 0.
 
 
 def best_threshold(labels: np.ndarray, probs: np.ndarray, metric: str = "f1_pos") -> tuple[float, float]:
-    """Busca en validación el umbral que maximiza la métrica indicada.
+    """Search the decision threshold that maximises ``metric``.
 
-    Se recorren como candidatos los valores observados de probabilidad, que cubren todos
-    los puntos de corte distinguibles; si son demasiados se submuestrean por cuantiles.
+    Intended for the validation split only; the selected threshold is then applied
+    unchanged to the test split. Candidates are the observed probability values, which
+    cover every distinguishable cut-off; if there are too many they are subsampled by
+    quantiles.
+
+    Args:
+        labels: ground-truth labels (0/1).
+        probs: positive-class probabilities.
+        metric: key of :func:`compute_metrics` to maximise.
+
+    Returns:
+        ``(best_threshold, best_metric_value)``.
     """
     candidates = np.unique(np.round(np.asarray(probs, dtype=np.float64), 4))
     if len(candidates) > 500:
@@ -122,7 +150,17 @@ def best_threshold(labels: np.ndarray, probs: np.ndarray, metric: str = "f1_pos"
 
 
 def metrics_by_group(labels: np.ndarray, probs: np.ndarray, groups: np.ndarray, threshold: float) -> dict:
-    """Métricas desglosadas por grupo (por ejemplo, por tramo de confianza del anotador)."""
+    """Compute :func:`compute_metrics` separately for each group (e.g. annotator score band).
+
+    Args:
+        labels: ground-truth labels (0/1).
+        probs: positive-class probabilities.
+        groups: group identifier of each sample.
+        threshold: decision threshold.
+
+    Returns:
+        Mapping ``group -> {"n": size, **metrics}``.
+    """
     labels, probs, groups = np.asarray(labels), np.asarray(probs), np.asarray(groups)
     out = {}
     for group in sorted(set(groups.tolist())):

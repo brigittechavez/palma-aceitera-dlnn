@@ -1,27 +1,34 @@
-# Configuración central del proyecto Palma Aceitera. Todo parámetro se lee de aquí.
+# Central configuration of the oil palm detection pipeline.
+# Every tunable parameter is read from this file; no value is hard-coded in the source.
 seed: 42
 
+paths:
+  # Root for checkpoints, ONNX models, logs and benchmark outputs. Relative paths are
+  # resolved against the repository root. The environment variable OILPALM_ARTIFACTS
+  # overrides it (used on Colab to persist artifacts on Google Drive between sessions).
+  artifacts: artifacts
+  figures: reports/figures
+
 data:
-  raw_root: data/raw                     # contenido descomprimido de Kaggle (widsdatathon2019); CONFIRMAR en Fase 1
+  raw_root: data/raw                     # extracted Kaggle competition files (widsdatathon2019)
   labels_csv: data/raw/traininglabels.csv
-  image_dir: data/raw/train_images       # CONFIRMAR en Fase 1
+  image_dir: data/raw/train_images
   manifest: data/splits/split_manifest.csv
   split: {train: 0.70, val: 0.15, test: 0.15}
   stratify: true
-  class_names: [sin_palma, con_palma]    # índice 0 = sin palma, 1 = con palma (has_oilpalm)
-  image_size: 256                        # tamaño nativo de las imágenes Planet
-  mean: [0.485, 0.456, 0.406]            # normalización de ImageNet
+  class_names: [no_oil_palm, oil_palm]   # index 0 = no plantation, 1 = plantation (has_oilpalm)
+  image_size: 256                        # native size of the Planet tiles (3 m/px -> 768 m footprint)
+  mean: [0.485, 0.456, 0.406]            # ImageNet normalisation (pretrained backbones)
   std: [0.229, 0.224, 0.225]
-  min_score_train: 0.0                   # filtro opcional de etiquetas dudosas en train (se decide en Fase 2)
+  min_score_train: 0.0                   # optional filter for low-agreement labels in train
   leakage:
     hash: phash
-    max_hamming: 4
+    max_hamming: 4                       # near-duplicate threshold, see src/data/manifest.py
 
 loader:
   batch_size: 64
-  num_workers: 4                         # medido en Fase 1: 926 muestras/s vs 456 con 0 workers (2.0x).
-                                         # Con 8 subía a 1010, pero 3 loaders x 8 procesos agotan la RAM libre.
-  eval_num_workers: 2                    # loaders de val/test: menos procesos, sin persistencia
+  num_workers: 4                         # 926 samples/s vs 456 with 0 workers (2.0x speed-up)
+  eval_num_workers: 2                    # validation/test loaders: fewer, non-persistent workers
   prefetch_factor: 2
   pin_memory: true
   persistent_workers: true
@@ -30,27 +37,29 @@ train_common:
   max_epochs: 30
   amp: true
   early_stopping: {monitor: val_f1_pos, mode: max, patience: 6, min_delta: 0.002}
-  checkpoint_dir: artifacts/checkpoints
+  checkpoint_dir: artifacts/checkpoints  # <run>_best.pt (best weights) and <run>_last.pt (resumable state)
   imbalance: class_weights               # class_weights | sampler | none
 
 experiments:
   baseline:
+    description: Frozen ResNet-18 feature extractor, linear head, minimal augmentation
     arch: resnet18
     pretrained: true
     freeze_backbone: true
     head: {type: linear, dropout: 0.0}
-    augment: minimal                     # solo flip horizontal
+    augment: minimal                     # horizontal flip only
     imbalance: none
     loss: {label_smoothing: 0.0}
     optimizer: {name: adam, lr: 1.0e-3, weight_decay: 0.0}
     scheduler: {name: step, step_size: 10, gamma: 0.1}
 
   tuned:
-    arch: efficientnet_b0                # plan B: resnet50
+    description: Fully fine-tuned EfficientNet-B0, MLP head, domain-specific augmentation
+    arch: efficientnet_b0
     pretrained: true
     freeze_backbone: false
     head: {type: mlp, hidden: 256, dropout: 0.3}
-    augment: strong                      # D4 (rot90 + flips), jitter suave, neblina sintética, RandomErasing
+    augment: strong                      # D4 group (rot90 + flips), mild jitter, synthetic haze, RandomErasing
     augment_params:
       color_jitter: {brightness: 0.2, contrast: 0.2, saturation: 0.1, hue: 0.0}
       haze_p: 0.2
@@ -63,11 +72,12 @@ experiments:
       weight_decay: 1.0e-2
     scheduler: {name: cosine, warmup_epochs: 1}
 
-  # --- Ablaciones -----------------------------------------------------------
-  # baseline y tuned difieren en ocho cosas a la vez, así que su diferencia no
-  # atribuye el mérito a ninguna. Cada ablación cambia UNA sola cosa respecto de
-  # tuned (o respecto de baseline, en el caso de la arquitectura).
-  abl_arquitectura:                        # = receta del baseline, pero EfficientNet-B0
+  # --- Ablations ---------------------------------------------------------------
+  # baseline and tuned differ in eight factors at once, so their gap cannot be
+  # attributed to any single one. Each ablation changes exactly ONE factor with
+  # respect to tuned (or, for the architecture, with respect to baseline).
+  abl_architecture:
+    description: Baseline recipe with the EfficientNet-B0 backbone (isolates the architecture)
     arch: efficientnet_b0
     pretrained: true
     freeze_backbone: true
@@ -78,7 +88,8 @@ experiments:
     optimizer: {name: adam, lr: 1.0e-3, weight_decay: 0.0}
     scheduler: {name: step, step_size: 10, gamma: 0.1}
 
-  abl_sin_pesos:                           # = tuned, pero sin pesos de clase
+  abl_no_class_weights:
+    description: Tuned recipe without class weights (isolates the imbalance treatment)
     arch: efficientnet_b0
     pretrained: true
     freeze_backbone: false
@@ -93,7 +104,8 @@ experiments:
     optimizer: {name: adamw, lr_backbone: 3.0e-4, lr_head: 3.0e-3, weight_decay: 1.0e-2}
     scheduler: {name: cosine, warmup_epochs: 1}
 
-  abl_aug_minima:                          # = tuned, pero sin las augmentaciones propias
+  abl_minimal_aug:
+    description: Tuned recipe with minimal augmentation (isolates the custom augmentations)
     arch: efficientnet_b0
     pretrained: true
     freeze_backbone: false
@@ -104,7 +116,7 @@ experiments:
     scheduler: {name: cosine, warmup_epochs: 1}
 
 export:
-  onnx_path: artifacts/onnx/palma_tuned.onnx
+  onnx_path: artifacts/onnx/oilpalm_tuned.onnx
   opset: 17
   input_name: input
   output_name: logits
@@ -129,7 +141,37 @@ stress:
   timeout_s: 120
 
 quantization:
-  calib_samples: 300                     # solo imágenes de TRAIN, estratificadas
+  calib_samples: 300                     # TRAIN images only, stratified by class
   per_channel: true
   quant_format: QDQ
   calibrate_method: MinMax
+
+# --- Cross-domain case study: Peruvian Amazon --------------------------------
+# Zero-shot transfer of the Borneo model to a different continent and sensor.
+# Labels come from the Global Oil Palm Layer 2019 (Descals et al., 2021, ESSD,
+# CC-BY-4.0); imagery is Sentinel-2 L2A true colour (10 m/px), per-pixel median composites. A Borneo control
+# region with the SAME sensor and label source separates the sensor shift from
+# the geographic shift.
+crossdomain:
+  root: data/crossdomain
+  oil_palm_map_url: https://zenodo.org/api/records/4473715/files/High_resolution_global_industrial_and_smallholder_oil_palm_map_for_2019.zip/content
+  stac_url: https://earth-search.aws.element84.com/v1
+  collection: sentinel-2-l2a
+  date_range: 2019-01-01/2020-12-31
+  max_scene_cloud: 40                    # scene-level cloud cover filter (%)
+  max_patch_cloud: 0.30                  # acquisitions with more SCL-flagged cloud in the patch are skipped
+  composite_size: 7                      # acquisitions per per-pixel median composite
+  min_acquisitions: 3
+  max_water_fraction: 0.30               # WiDS tiles are land scenes; open water is rejected
+  max_residual_cloud: 0.02               # composites with >2% bright, unsaturated pixels are rejected
+  patch_m: 768                           # ground footprint of one WiDS tile (256 px x 3 m)
+  positive_min_fraction: 0.10            # palm fraction >= 10% -> oil_palm
+  negative_max_fraction: 0.0             # palm fraction == 0   -> no_oil_palm (in-between discarded)
+  patches_per_class: 300
+  regions:
+    peru_amazon:
+      description: Ucayali, San Martin, Huanuco and Loreto (Peru)
+      bbox: [-77.2, -9.6, -73.8, -5.8]   # lon_min, lat_min, lon_max, lat_max
+    borneo_control:
+      description: Sabah and East/West Kalimantan (Borneo), same region as the training data
+      bbox: [109.0, -3.5, 119.0, 7.0]
