@@ -1,0 +1,25 @@
+{
+  "region": "peru_amazon",
+  "experiment": "tuned",
+  "cells": 600,
+  "map_tiles": 9,
+  "source_threshold": 0.7476571142284552,
+  "raw": {
+    "roc_auc": 0.8434,
+    "f1_pos": 0.3416,
+    "recall_pos": 0.2067,
+    "precision_pos": 0.9841,
+    "flagged": 63,
+    "mean_prob_palm": 0.4174,
+    "mean_prob_no_palm": 0.2021
+  },
+  "colour_standardised": {
+    "roc_auc": 0.8531,
+    "f1_pos": 0.3042,
+    "recall_pos": 0.18,
+    "precision_pos": 0.9818,
+    "flagged": 55,
+    "mean_prob_palm": 0.4122,
+    "mean_prob_no_palm": 0.1978
+  }
+}
