@@ -954,47 +954,109 @@ combine them.
 
 \subsection{Analysis}
 
-\paragraph{1. Why does dynamic quantization fail to accelerate this CNN?}
-The common explanation --- that ONNX Runtime only quantizes MatMul and Gemm and leaves
-convolutions in FP32 --- is false here, and we had written it before inspecting the
-graph. There are 81 \texttt{ConvInteger} nodes: convolutions \emph{are} quantized.
+\paragraph{1. The mapping between floating-point values $r$ and integers $q$.}
+Quantization replaces a float tensor by integers plus two parameters: a positive
+\emph{scale} $S$ and an integer \emph{zero-point} $Z$. The affine mapping is
 
-Nor is it a missing instruction set. ONNX Runtime reports VNNI as available on this CPU
-(\texttt{vnni\_detected: true}), so the integer kernels are not falling back for lack of
-hardware support. The decisive evidence is in the same table: the \emph{static} engine, with
-the same INT8 weights on the same CPU, is 1.31$\times$ \emph{faster} than FP32. Integer
-arithmetic is not the problem.
+\begin{equation}
+r \;\approx\; S\,(q - Z),
+\qquad
+q \;=\; \mathrm{clamp}\!\left(\mathrm{round}\!\left(\tfrac{r}{S}\right) + Z,\; q_{\min},\; q_{\max}\right).
+\end{equation}
 
-The explanation is the dynamic machinery itself, and it is readable in the node counts. The
-graph grows from 242 to 738 nodes, and the additions are all per-inference work: 83
-\texttt{DynamicQuantizeLinear} nodes, each of which must sweep its entire input tensor to find
-a minimum and a maximum before the convolution can start --- that is what ``dynamic'' means ---
-plus 83 \texttt{Cast} and 81 \texttt{Reshape}. Worse, because the scales are not known until
-runtime, \texttt{ConvInteger} cannot be fused with its surrounding requantization the way the
-static graph's nodes fuse into \texttt{QLinearConv}. Every convolution therefore pays a full
-pass over its activations, an unfused kernel and two conversions, on every image. Result:
-18$\times$ slower than FP32, and 24$\times$ slower than the static engine built from the same
-weights.
+$S$ is the width of one integer step in the units of $r$, and $Z$ is the integer that
+represents exactly $r = 0$. Given an observed range $[r_{\min}, r_{\max}]$ they follow from
 
-\paragraph{2. Why does dynamic quantization also destroy accuracy?}
-Without calibration, the scale comes from the min and max \emph{of that single tensor}, per
-tensor rather than per channel. One outlier stretches the scale and the 256 available levels
-spread over a range most channels never use, losing resolution exactly where the signal is. The
-error compounds across 81 convolutions, and no calibration step is available to bound it. A
-PR-AUC of 0.1106 at 11.1\% prevalence is indistinguishable from the 0.111 of a random
-classifier: the model is not degraded, it is destroyed. Reusing the FP32 threshold makes this
-plain --- $F_1$ collapses to 0.0059 --- and even letting it choose its own threshold on
+\begin{equation}
+S = \frac{r_{\max} - r_{\min}}{q_{\max} - q_{\min}},
+\qquad
+Z = \mathrm{round}\!\left(q_{\min} - \frac{r_{\min}}{S}\right).
+\end{equation}
+
+Two regimes appear in this project, and the difference is not cosmetic.
+\emph{Asymmetric} quantization, used for activations, maps to
+\texttt{UInt8} with $q \in [0, 255]$ and $Z \neq 0$. It suits post-ReLU and post-Sigmoid
+tensors, which are one-sided: forcing $Z = 0$ on a tensor that never goes negative would
+waste half the codes. \emph{Symmetric} quantization, used for weights, fixes $Z = 0$ and
+$S = \max|r| / 127$ over \texttt{Int8}. Setting $Z = 0$ matters for speed, not only for
+accuracy: with $Z_w = 0$ the cross-term $Z_w \sum_i q_{x,i}$ in the expansion of the
+integer dot product vanishes, so the convolution reduces to an integer accumulation plus a
+single rescaling.
+
+Our static configuration quantizes weights \emph{per channel}: one $(S, Z)$ pair per output
+filter instead of one per tensor. This is the single most important choice in the
+configuration. A convolution layer's filters differ in magnitude by orders of magnitude; a
+per-tensor scale is set by the largest of them and leaves the quiet filters with a handful
+of distinct codes. The error that this causes is exactly what Question 2 is about.
+
+\paragraph{2. Why static quantization needs a calibration set and dynamic does not.}
+The weights are known at conversion time, so their ranges can be measured offline in both
+schemes. The activations cannot: they depend on the input. The two schemes resolve that
+differently.
+
+Dynamic quantization postpones the decision to runtime. Each
+\texttt{DynamicQuantizeLinear} node observes the tensor actually flowing through it and
+derives $S$ and $Z$ from its own minimum and maximum, for that one inference. No prior data
+is needed --- which is the whole appeal --- but the price is paid twice. It is paid in time,
+because every inference must sweep each activation tensor before its consumer can start, and
+it is paid in accuracy, because the range comes from a single sample and per tensor: one
+outlier activation stretches $S$, and the 256 available levels spread across a span that most
+channels never occupy.
+
+Static quantization moves that decision offline. Representative inputs are pushed through
+the FP32 graph while a calibrator records the distribution reaching every activation, and
+$S$ and $Z$ are frozen from those statistics. The calibration set must be representative
+precisely because those constants are then applied to every future input: a range fitted on
+unrepresentative data will clip activations it never saw. This is also why calibration data
+must not come from the test set --- fitting activation ranges on the evaluation data leaks
+information and reports a figure production would not reproduce. We calibrated with 300
+training images stratified by class (267 negative, 33 positive).
+
+\paragraph{3. Which layer types benefit most from each scheme.}
+Dynamic quantization pays off where the \emph{weights} dominate cost and the activation
+ranges genuinely vary between inputs: fully connected layers, \texttt{MatMul} and
+\texttt{Gemm}, and above all the large projection matrices of recurrent and transformer
+architectures. Those layers are memory-bandwidth bound, so shrinking the weights four-fold
+is most of the win, and the per-tensor range sweep is cheap relative to the matrix product.
+That is the workload ONNX Runtime's dynamic path was designed for, and it is not ours: this
+graph has 81 convolutions and 2 \texttt{Gemm} nodes.
+
+Static quantization is the scheme for convolutional networks. A convolution is compute bound
+rather than memory bound, so the gain has to come from the arithmetic itself, and that only
+happens when the scales are constants: ONNX Runtime can then fuse
+\texttt{QuantizeLinear}/\texttt{DequantizeLinear} with the convolution at session
+initialisation into a \texttt{QLinearConv} kernel that runs the whole chain in integers. With
+runtime scales no such fusion is possible.
+
+\paragraph{What our measurements add to this.} The tables of this section are an unusually
+clean demonstration of the distinction, because both variants were built from the same
+weights on the same machine.
+
+Dynamic quantization is $18\times$ \emph{slower} than FP32 here, and $24\times$ slower than
+the static engine. It is worth saying what the cause is \emph{not}: a common explanation is
+that ONNX Runtime leaves convolutions in FP32 and quantizes only \texttt{MatMul} and
+\texttt{Gemm}. Inspecting the graph refutes it --- there are 81 \texttt{ConvInteger} nodes,
+so the convolutions are quantized. Nor is it a missing instruction set: ONNX Runtime reports
+VNNI as available on this CPU (\texttt{vnni\_detected: true}), and in any case the static
+engine, with the same \texttt{Int8} weights on the same hardware, is $1.31\times$
+\emph{faster} than FP32. Integer arithmetic is not the problem.
+
+The cause is the dynamic machinery, and it is legible in the node counts. The graph grows
+from 242 to 738 nodes, and every addition is per-inference work: 83
+\texttt{DynamicQuantizeLinear} nodes, each sweeping its whole input tensor before the
+convolution may begin, plus 83 \texttt{Cast} and 81 \texttt{Reshape}. Because the scales are
+unknown until runtime, \texttt{ConvInteger} cannot be fused the way \texttt{QLinearConv} is.
+Every convolution therefore pays a full pass over its activations, an unfused kernel and two
+conversions, on every image.
+
+The accuracy result is the same argument seen from the other side. Without calibration and
+per channel scales, the error compounds across 81 convolutions until nothing survives: PR-AUC
+of 0.1106 against a prevalence of 11.1\% is indistinguishable from the 0.111 of a random
+classifier. The model is not degraded, it is destroyed. Reusing the FP32 threshold makes it
+plain --- $F_1$ collapses to 0.0059 --- and even letting it select its own threshold on
 validation only reaches 0.1995.
 
-\paragraph{3. Why is static quantization both faster and accurate?}
-It fixes the scales once from the 300 calibration images and uses per-channel weight
-scales. Its \texttt{QuantizeLinear}/\texttt{DequantizeLinear} nodes look even more numerous in
-the file (652), but they are markers: ONNX Runtime fuses them with the
-convolution at session initialisation, producing \texttt{QLinearConv} kernels with fixed
-scales. That is why the saved graph still shows \texttt{Conv} --- fusion happens at load time,
-not at export time --- and why nothing needs recomputing at runtime.
-
-\paragraph{4. Which variant for an edge device, and at what cost?}
+\paragraph{4. Which variant is optimal for an edge device, and at what cost?}
 Static INT8, but not for free, and this is where the headline metric misleads.
 Accuracy falls only 1.59 points (98.62\% $\rightarrow$ 97.03\%), which looks like minor
 degradation. Positive $F_1$ falls 7.68 points (0.9376 $\rightarrow$ 0.8608): nearly five
@@ -1004,10 +1066,14 @@ accuracy alone will conclude it is free, and will be wrong. Our registered predi
 ``under 1 percentage point of accuracy drop'': satisfied in spirit, and wrong in what matters,
 because the metric we chose to watch was not the one that degraded.
 
-Accepting static INT8 means explicitly deciding to tolerate detecting fewer plantations. If
-edge deployment were the real goal, the next step would not be to accept those 7.7 points but
-to try to recover them: calibrating with more images, using \texttt{Percentile} instead of
-\texttt{MinMax} to bound activation outliers, or moving to quantization-aware training.
+The case for static INT8 is nevertheless clear on the deployment axes that matter: 3.32$\times$
+smaller (16.53 to 4.98 MB), 1.31$\times$ faster, and a model that still ranks well
+(PR-AUC 0.9199). Dynamic INT8 is not a candidate under any criterion --- it is slower, larger
+than static, and unusable. Accepting static INT8 means explicitly deciding to tolerate
+detecting fewer plantations. If edge deployment were the real goal, the next step would not
+be to accept those 7.7 points but to try to recover them: calibrating with more images, using
+\texttt{Percentile} instead of \texttt{MinMax} to bound activation outliers, or moving to
+quantization-aware training.
 
 % ==================== VERIFICATION ====================
 \section{Verification}
