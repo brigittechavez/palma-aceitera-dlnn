@@ -1,0 +1,107 @@
+[
+  {
+    "image": "edge_0.730_img_06736.jpg",
+    "prediction": "no_oil_palm",
+    "confidence": 0.2696,
+    "p_oil_palm": 0.7304,
+    "low_confidence": true
+  },
+  {
+    "image": "edge_0.744_img_04619.jpg",
+    "prediction": "no_oil_palm",
+    "confidence": 0.2582,
+    "p_oil_palm": 0.7418,
+    "low_confidence": true
+  },
+  {
+    "image": "edge_0.758_img_08801.jpg",
+    "prediction": "oil_palm",
+    "confidence": 0.7553,
+    "p_oil_palm": 0.7553,
+    "low_confidence": false
+  },
+  {
+    "image": "fn_0.237_img_071772018.jpg",
+    "prediction": "no_oil_palm",
+    "confidence": 0.7626,
+    "p_oil_palm": 0.2374,
+    "low_confidence": false
+  },
+  {
+    "image": "fn_0.241_img_05413.jpg",
+    "prediction": "no_oil_palm",
+    "confidence": 0.7587,
+    "p_oil_palm": 0.2413,
+    "low_confidence": false
+  },
+  {
+    "image": "fp_0.999_img_03128.jpg",
+    "prediction": "oil_palm",
+    "confidence": 0.9993,
+    "p_oil_palm": 0.9993,
+    "low_confidence": false
+  },
+  {
+    "image": "fp_1.000_img_07494.jpg",
+    "prediction": "oil_palm",
+    "confidence": 0.9997,
+    "p_oil_palm": 0.9997,
+    "low_confidence": false
+  },
+  {
+    "image": "tn_0.133_img_03740.jpg",
+    "prediction": "no_oil_palm",
+    "confidence": 0.8668,
+    "p_oil_palm": 0.1332,
+    "low_confidence": false
+  },
+  {
+    "image": "tn_0.135_img_03678.jpg",
+    "prediction": "no_oil_palm",
+    "confidence": 0.8651,
+    "p_oil_palm": 0.1349,
+    "low_confidence": false
+  },
+  {
+    "image": "tn_0.135_img_058012017.jpg",
+    "prediction": "no_oil_palm",
+    "confidence": 0.8647,
+    "p_oil_palm": 0.1353,
+    "low_confidence": false
+  },
+  {
+    "image": "tn_0.135_img_08936.jpg",
+    "prediction": "no_oil_palm",
+    "confidence": 0.8647,
+    "p_oil_palm": 0.1353,
+    "low_confidence": false
+  },
+  {
+    "image": "tp_1.000_img_071632017.jpg",
+    "prediction": "oil_palm",
+    "confidence": 0.9998,
+    "p_oil_palm": 0.9998,
+    "low_confidence": false
+  },
+  {
+    "image": "tp_1.000_img_078722017.jpg",
+    "prediction": "oil_palm",
+    "confidence": 0.9998,
+    "p_oil_palm": 0.9998,
+    "low_confidence": false
+  },
+  {
+    "image": "tp_1.000_img_101692017.jpg",
+    "prediction": "oil_palm",
+    "confidence": 0.9998,
+    "p_oil_palm": 0.9998,
+    "low_confidence": false
+  },
+  {
+    "image": "tp_1.000_img_10988.jpg",
+    "prediction": "oil_palm",
+    "confidence": 0.9998,
+    "p_oil_palm": 0.9998,
+    "low_confidence": false
+  }
+]

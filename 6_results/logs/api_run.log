@@ -1012,3 +1012,4 @@ INFO:     127.0.0.1:61279 - "POST /predict_blocking?gradcam=false HTTP/1.1" 200 
 INFO:     127.0.0.1:61280 - "POST /predict_blocking?gradcam=false HTTP/1.1" 200 OK
 INFO:     127.0.0.1:61278 - "GET /health HTTP/1.1" 200 OK
 14:33:38 | INFO | API ready (experiment tuned). Maximum concurrent inferences: 4
+15:42:23 | INFO | API ready (experiment tuned). Maximum concurrent inferences: 4
