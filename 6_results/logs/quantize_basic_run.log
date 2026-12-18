@@ -1,0 +1,6 @@
+20:23:47 | INFO | Experiment: tuned | hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+20:23:48 | INFO | Pre-processed for quantization: tuned_prepared.onnx
+20:23:49 | INFO | Calibration: 300 training images ({0: 267, 1: 33})
+20:23:49 | INFO | Dynamic quantization -> tuned_int8_dynamic.onnx (4.47 MB)
+20:24:03 | INFO | Static quantization -> tuned_int8_static.onnx (4.98 MB)
+20:26:15 | INFO | FP32 | 16.53 MB | threshold 0.752 | acc 0.9862 | F1 0.9376 (F1 at FP32 threshold: 0.9376) | 10.55 ms (B=1)

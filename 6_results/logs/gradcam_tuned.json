@@ -1,0 +1,205 @@
+{
+  "experiment": "tuned",
+  "arch": "efficientnet_b0",
+  "target_layer": "Sequential",
+  "threshold": 0.7476571142284552,
+  "cases": [
+    {
+      "case": "true_positives",
+      "path": "leaderboard_holdout_data\\img_071632017.jpg",
+      "original_id": "img_071632017.jpg",
+      "label": "oil_palm",
+      "prediction": "oil_palm",
+      "prob_oil_palm": 0.9998,
+      "annotator_score": 1.0,
+      "year": 2017,
+      "cam_mass_on_edges": 0.1468,
+      "edge_pixel_fraction": 0.15,
+      "edge_focus_ratio": 0.979,
+      "cam_concentration": 0.1424
+    },
+    {
+      "case": "true_positives",
+      "path": "leaderboard_holdout_data\\img_101692017.jpg",
+      "original_id": "img_101692017.jpg",
+      "label": "oil_palm",
+      "prediction": "oil_palm",
+      "prob_oil_palm": 0.9998,
+      "annotator_score": 1.0,
+      "year": 2017,
+      "cam_mass_on_edges": 0.1422,
+      "edge_pixel_fraction": 0.15,
+      "edge_focus_ratio": 0.948,
+      "cam_concentration": 0.1333
+    },
+    {
+      "case": "false_negatives",
+      "path": "leaderboard_holdout_data\\img_071772018.jpg",
+      "original_id": "img_071772018.jpg",
+      "label": "oil_palm",
+      "prediction": "no_oil_palm",
+      "prob_oil_palm": 0.2375,
+      "annotator_score": 0.6012,
+      "year": 2018,
+      "cam_mass_on_edges": 0.2129,
+      "edge_pixel_fraction": 0.15,
+      "edge_focus_ratio": 1.42,
+      "cam_concentration": 0.4121
+    },
+    {
+      "case": "false_negatives",
+      "path": "leaderboard_test_data\\img_05413.jpg",
+      "original_id": "img_054132018.jpg",
+      "label": "oil_palm",
+      "prediction": "no_oil_palm",
+      "prob_oil_palm": 0.2412,
+      "annotator_score": 0.406,
+      "year": 2018,
+      "cam_mass_on_edges": 0.0674,
+      "edge_pixel_fraction": 0.15,
+      "edge_focus_ratio": 0.45,
+      "cam_concentration": 0.4782
+    },
+    {
+      "case": "false_positives",
+      "path": "train_images\\img_07494.jpg",
+      "original_id": "img_074942017.jpg",
+      "label": "no_oil_palm",
+      "prediction": "oil_palm",
+      "prob_oil_palm": 0.9997,
+      "annotator_score": 0.6129,
+      "year": 2017,
+      "cam_mass_on_edges": 0.1458,
+      "edge_pixel_fraction": 0.1498,
+      "edge_focus_ratio": 0.973,
+      "cam_concentration": 0.1321
+    },
+    {
+      "case": "false_positives",
+      "path": "leaderboard_test_data\\img_03128.jpg",
+      "original_id": "img_031282018.jpg",
+      "label": "no_oil_palm",
+      "prediction": "oil_palm",
+      "prob_oil_palm": 0.9993,
+      "annotator_score": 0.7971,
+      "year": 2018,
+      "cam_mass_on_edges": 0.1496,
+      "edge_pixel_fraction": 0.1492,
+      "edge_focus_ratio": 1.003,
+      "cam_concentration": 0.141
+    },
+    {
+      "case": "low_confidence",
+      "path": "train_images\\img_04619.jpg",
+      "original_id": "img_046192017.jpg",
+      "label": "no_oil_palm",
+      "prediction": "no_oil_palm",
+      "prob_oil_palm": 0.7445,
+      "annotator_score": 0.6021,
+      "year": 2017,
+      "cam_mass_on_edges": 0.1724,
+      "edge_pixel_fraction": 0.1498,
+      "edge_focus_ratio": 1.151,
+      "cam_concentration": 0.5415
+    },
+    {
+      "case": "low_confidence",
+      "path": "leaderboard_test_data\\img_08801.jpg",
+      "original_id": "img_088012018.jpg",
+      "label": "no_oil_palm",
+      "prediction": "oil_palm",
+      "prob_oil_palm": 0.7582,
+      "annotator_score": 0.5971,
+      "year": 2018,
+      "cam_mass_on_edges": 0.1944,
+      "edge_pixel_fraction": 0.15,
+      "edge_focus_ratio": 1.296,
+      "cam_concentration": 0.5349
+    }
+  ],
+  "cross_check_hooks_vs_functional": {
+    "max_abs_diff_hooks_vs_functional": 0.0,
+    "correlation": 0.9999999999999999
+  },
+  "quantitative_by_outcome": {
+    "('edge_focus_ratio', 'mean')": {
+      "(0, 0)": 1.034,
+      "(0, 1)": 1.15,
+      "(1, 0)": 1.162,
+      "(1, 1)": 0.958
+    },
+    "('edge_focus_ratio', 'count')": {
+      "(0, 0)": 19,
+      "(0, 1)": 141,
+      "(1, 0)": 22,
+      "(1, 1)": 18
+    },
+    "('cam_mass_on_edges', 'mean')": {
+      "(0, 0)": 0.155,
+      "(0, 1)": 0.172,
+      "(1, 0)": 0.174,
+      "(1, 1)": 0.143
+    },
+    "('cam_mass_on_edges', 'count')": {
+      "(0, 0)": 19,
+      "(0, 1)": 141,
+      "(1, 0)": 22,
+      "(1, 1)": 18
+    },
+    "('cam_concentration', 'mean')": {
+      "(0, 0)": 0.353,
+      "(0, 1)": 0.474,
+      "(1, 0)": 0.478,
+      "(1, 1)": 0.15
+    },
+    "('cam_concentration', 'count')": {
+      "(0, 0)": 19,
+      "(0, 1)": 141,
+      "(1, 0)": 22,
+      "(1, 1)": 18
+    }
+  },
+  "quantitative_hits_vs_errors": {
+    "('edge_focus_ratio', 'mean')": {
+      "0": 1.103,
+      "1": 1.128
+    },
+    "('edge_focus_ratio', 'std')": {
+      "0": 0.448,
+      "1": 0.297
+    },
+    "('edge_focus_ratio', 'count')": {
+      "0": 41,
+      "1": 159
+    },
+    "('cam_mass_on_edges', 'mean')": {
+      "0": 0.165,
+      "1": 0.169
+    },
+    "('cam_mass_on_edges', 'std')": {
+      "0": 0.067,
+      "1": 0.044
+    },
+    "('cam_mass_on_edges', 'count')": {
+      "0": 41,
+      "1": 159
+    },
+    "('cam_concentration', 'mean')": {
+      "0": 0.42,
+      "1": 0.437
+    },
+    "('cam_concentration', 'std')": {
+      "0": 0.192,
+      "1": 0.14
+    },
+    "('cam_concentration', 'count')": {
+      "0": 41,
+      "1": 159
+    }
+  },
+  "quantitative_overall": {
+    "edge_focus_ratio": 1.123,
+    "cam_mass_on_edges": 0.1681
+  },
+  "quant_samples": 200
+}

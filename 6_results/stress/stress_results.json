@@ -1,0 +1,120 @@
+{
+  "base_url": "http://127.0.0.1:8000",
+  "model": {
+    "experiment": "tuned",
+    "architecture": "efficientnet_b0",
+    "onnx_file": "oilpalm_tuned.onnx",
+    "onnx_size_mb": 16.53,
+    "checkpoint_file": "tuned_best.pt",
+    "opset": 17,
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "input_shape": [
+      "batch",
+      3,
+      256,
+      256
+    ],
+    "decision_threshold": 0.7476571142284552,
+    "test_metrics": {
+      "accuracy": 0.9862,
+      "f1_pos": 0.9376,
+      "f1_macro": 0.9649,
+      "precision_pos": 0.9419,
+      "recall_pos": 0.9333,
+      "roc_auc": 0.9976,
+      "pr_auc": 0.9811
+    },
+    "onnx_parity": {
+      "max_abs_logit_diff": 1.6808509826660156e-05,
+      "top1_agreement_pct": 100.0
+    },
+    "dataset": "WiDS Datathon 2019 (Planet, 3 m/px, Borneo)"
+  },
+  "client_hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "scenarios": [
+    {
+      "scenario": "1 client, with Grad-CAM (reference)",
+      "concurrent_clients": 1,
+      "total_requests": 10,
+      "successful": 10,
+      "error_rate_pct": 0.0,
+      "latency_mean_ms": 253.91,
+      "latency_p50_ms": 242.01,
+      "latency_p95_ms": 327.99,
+      "latency_p99_ms": 376.19,
+      "latency_max_ms": 388.24,
+      "total_duration_s": 3.33,
+      "rps": 3.0,
+      "health_p50_under_load_ms": 4.0,
+      "health_p99_under_load_ms": 8.62,
+      "health_probes": 24,
+      "server_inference_mean_ms": 15.38,
+      "server_gradcam_mean_ms": 230.85
+    },
+    {
+      "scenario": "20 clients, with Grad-CAM",
+      "concurrent_clients": 20,
+      "total_requests": 200,
+      "successful": 200,
+      "error_rate_pct": 0.0,
+      "latency_mean_ms": 3577.59,
+      "latency_p50_ms": 3726.29,
+      "latency_p95_ms": 3825.67,
+      "latency_p99_ms": 3861.62,
+      "latency_max_ms": 4021.27,
+      "total_duration_s": 38.35,
+      "rps": 5.22,
+      "health_p50_under_load_ms": 4.14,
+      "health_p99_under_load_ms": 12.31,
+      "health_probes": 341,
+      "server_inference_mean_ms": 18.86,
+      "server_gradcam_mean_ms": 723.27
+    },
+    {
+      "scenario": "20 clients, without Grad-CAM",
+      "concurrent_clients": 20,
+      "total_requests": 200,
+      "successful": 200,
+      "error_rate_pct": 0.0,
+      "latency_mean_ms": 203.82,
+      "latency_p50_ms": 209.42,
+      "latency_p95_ms": 331.52,
+      "latency_p99_ms": 708.92,
+      "latency_max_ms": 773.87,
+      "total_duration_s": 3.12,
+      "rps": 64.06,
+      "health_p50_under_load_ms": 35.16,
+      "health_p99_under_load_ms": 63.23,
+      "health_probes": 17,
+      "server_inference_mean_ms": 36.14
+    },
+    {
+      "scenario": "20 clients, BLOCKING endpoint (control)",
+      "concurrent_clients": 20,
+      "total_requests": 200,
+      "successful": 200,
+      "error_rate_pct": 0.0,
+      "latency_mean_ms": 333.64,
+      "latency_p50_ms": 337.31,
+      "latency_p95_ms": 443.92,
+      "latency_p99_ms": 491.16,
+      "latency_max_ms": 497.94,
+      "total_duration_s": 4.33,
+      "rps": 46.15,
+      "health_p50_under_load_ms": 244.24,
+      "health_p99_under_load_ms": 293.66,
+      "health_probes": 12
+    }
+  ]
+}

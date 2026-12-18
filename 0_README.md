@@ -1,0 +1,133 @@
+# Oil palm plantation detection in satellite imagery
+
+Binary tile-level classification of oil palm plantations in Planet imagery over
+Borneo (WiDS Datathon 2019, 3 m/px, 256x256 tiles), taken end to end: a PyTorch
+training pipeline, an ONNX Runtime deployment, Grad-CAM interpretability, an
+asynchronous inference service, post-training quantization, and a cross-domain
+study that transfers the detector to the Peruvian Amazon.
+
+Universidad Nacional Mayor de San Marcos, Master's Program in Artificial
+Intelligence. Deep Learning and Neural Networks, Assignment VI, Team 04:
+Walter Jhon Leiva Duran, Brigitte Stefany Chavez Herrera, Jean Carlos Perez
+Vega, Elvis Candia Ochoa.
+
+Spanish version of this file: [`0_LEEME.md`](0_LEEME.md).
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| [`1_data/`](1_data) | Dataset. `raw/` holds the Kaggle download and is not versioned; `splits/` holds the deterministic split manifest; `crossdomain/` holds the Peruvian Amazon and control manifests with the coordinates and Sentinel-2 provenance of every patch. |
+| [`2_code/`](2_code) | All importable Python: `configs/` (every setting, nothing hard-coded), `src/` (library), `scripts/` (command-line entry points), `tests/`. |
+| [`3_notebooks/`](3_notebooks) | Colab notebook used to train on a GPU and to reproduce the pipeline end to end. |
+| [`4_api/`](4_api) | Inference service: launcher, endpoint documentation and load-test analysis. |
+| [`5_models/`](5_models) | Trained weights (not versioned), exported ONNX model and quantized variants. |
+| [`6_results/`](6_results) | Every number in the report, traceable to its source: run logs, per-image predictions, metrics, and figures. |
+| [`7_report/`](7_report) | LaTeX report and the predictions recorded before each experiment. |
+
+Because `2_code` is not a valid Python identifier, commands are run from inside
+it. The project root is located by searching upwards for the configuration
+file, so paths resolve the same wherever a module is imported from.
+
+## Quick start
+
+```bash
+python -m venv .venv && .venv/Scripts/activate      # Windows
+pip install -r 2_code/requirements.txt
+
+# Dataset (Kaggle API credentials required)
+kaggle competitions download -c widsdatathon2019 -p 1_data/raw && unzip -q '1_data/raw/*.zip' -d 1_data/raw
+
+cd 2_code
+python -m src.data.manifest             # deterministic split, leakage check
+python -m scripts.train --experiment tuned
+python -m scripts.export_onnx --experiment tuned
+python -m scripts.gradcam_analysis --experiment tuned
+python -m scripts.quantize --experiment tuned
+pytest tests/ -q
+```
+
+Set `OILPALM_ARTIFACTS` to redirect `5_models/` and `6_results/` to persistent
+storage; on Colab it points at a Google Drive folder so that checkpoints
+survive the end of the runtime.
+
+Start the service from the repository root:
+
+```bash
+python 4_api/run_api.py
+```
+
+## Dataset and split
+
+22,191 image files resolve to 21,778 labelled tiles; removing 1,978 exact
+duplicates leaves **19,775 unique images, 11.08 % of them positive**. Perceptual
+hashing finds a further 1,501 near-duplicate pairs forming 1,477 groups that
+cover 15 % of the dataset, so the split is made over groups rather than images:
+**train 13,831 / validation 2,981 / test 2,963**, with matched class balance and
+**zero groups split across sets**. The manifest is versioned in
+[`1_data/splits/`](1_data/splits).
+
+The dataset also carries an annotator agreement score, which turns out to
+explain where the model fails.
+
+## Results
+
+Fine-tuned EfficientNet-B0, decision threshold chosen on validation and applied
+unchanged to the test set.
+
+| | Value |
+|---|---|
+| Test accuracy | 0.9862 |
+| F1 (oil palm) | 0.9376 |
+| Precision / Recall | 0.9419 / 0.9333 |
+| ROC-AUC / PR-AUC | 0.9976 / 0.9811 |
+| False alarms | 19 of 2,633 negatives (0.72 %) |
+
+**Where the errors are.** Restricted to the 2,441 test tiles whose annotators
+agreed unanimously, the model makes **three mistakes in total** (2 false
+positives, 1 false negative): precision 0.9922, recall 0.9961, accuracy 0.9988.
+17 of the 19 false positives, and 21 of the 22 false negatives, fall on tiles
+where the annotators themselves disagreed. The residual error is concentrated
+almost entirely in label noise rather than in the classifier.
+
+**Deployment.** The ONNX export matches PyTorch to 1.68e-05 maximum absolute
+logit difference with 100 % Top-1 agreement, and runs 3.07x faster on the CPU at
+batch 1 (17.04 ms against 52.34 ms) and 2.10x faster at batch 16.
+
+**Service.** Under 20 concurrent clients, `/health` answers in 4.14 ms when
+inference is offloaded to a worker thread and in 244.24 ms when the same work
+runs inside the event loop, which is a 59-fold degradation. See
+[`4_api/README.md`](4_api/README.md).
+
+**Cross-domain transfer.** Applied without retraining to Sentinel-2 imagery at
+10 m over the Peruvian Amazon, the detector keeps its ranking ability (ROC-AUC
+0.8434) and its precision (0.9841), but recall collapses to 0.2067 because the
+operating point chosen on Borneo no longer suits the shifted probabilities.
+Ranking transfers across sensor and continent; the threshold does not.
+
+Every figure in the report is regenerated from
+[`6_results/`](6_results) by the scripts in `2_code/scripts/`.
+
+## Method notes
+
+Augmentations are written from scratch rather than taken from a library:
+`RandomD4` applies the eight symmetries of the square without interpolation,
+which suits nadir imagery where orientation carries no information, and
+`SyntheticHaze` composites `I = J*t + A*(1-t)` to imitate atmospheric haze.
+Grad-CAM is implemented directly with forward and backward hooks and is
+differentiated against the class **logit** rather than the softmax probability,
+and cross-checked against a functional reimplementation (difference 0.0,
+correlation 1.0).
+
+The threshold, model selection and quantization calibration use training and
+validation data only. The test set is touched once, at the end.
+
+## Status
+
+Complete: data pipeline, training, ONNX export and parity, Grad-CAM, the
+service and its load test, the cross-domain study.
+
+Outstanding: 5 of the 15 planned training runs (the third seed of four
+configurations) have not been executed, and the extended quantization study is
+being re-run. Figures carried over from an earlier iteration still use Spanish
+file names.

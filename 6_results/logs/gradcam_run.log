@@ -1,0 +1,40 @@
+12:37:16 | INFO | Loaded checkpoint tuned_best.pt (epoch 4, 16.83 MB)
+12:37:16 | INFO | Grad-CAM target layer: Sequential
+12:37:20 | INFO | Hook-based vs functional Grad-CAM: {'max_abs_diff_hooks_vs_functional': 0.0, 'correlation': 0.9999999999999999}
+12:37:20 | INFO | Quantitative sample: 41 errors (all) + 159 correct predictions
+12:37:32 | INFO | 
+Heatmap focus by outcome:
+              edge_focus_ratio       cam_mass_on_edges       cam_concentration      
+                          mean count              mean count              mean count
+label correct                                                                       
+0     0                  1.034    19             0.155    19             0.353    19
+      1                  1.150   141             0.172   141             0.474   141
+1     0                  1.162    22             0.174    22             0.478    22
+      1                  0.958    18             0.143    18             0.150    18
+12:37:32 | INFO | 
+Correct (1) versus errors (0):
+        edge_focus_ratio              cam_mass_on_edges              cam_concentration             
+                    mean    std count              mean    std count              mean    std count
+correct                                                                                            
+0                  1.103  0.448    41             0.165  0.067    41             0.420  0.192    41
+1                  1.128  0.297   159             0.169  0.044   159             0.437  0.140   159
+12:37:33 | INFO | 
+           case       label  prediction  prob_oil_palm  edge_focus_ratio
+ true_positives    oil_palm    oil_palm         0.9998             0.979
+ true_positives    oil_palm    oil_palm         0.9998             0.948
+false_negatives    oil_palm no_oil_palm         0.2375             1.420
+false_negatives    oil_palm no_oil_palm         0.2412             0.450
+false_positives no_oil_palm    oil_palm         0.9997             0.973
+false_positives no_oil_palm    oil_palm         0.9993             1.003
+ low_confidence no_oil_palm no_oil_palm         0.7445             1.151
+ low_confidence no_oil_palm    oil_palm         0.7582             1.296
+12:37:33 | INFO | Figure written to C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\reports\figures\gradcam_cases_tuned.png
+palm         0.9998             0.979
+ true_positives    oil_palm    oil_palm         0.9998             0.948
+false_negatives    oil_palm no_oil_palm         0.2375             1.420
+false_negatives    oil_palm no_oil_palm         0.2412             0.450
+false_positives no_oil_palm    oil_palm         0.9997             0.973
+false_positives no_oil_palm    oil_palm         0.9993             1.003
+ low_confidence no_oil_palm no_oil_palm         0.7445             1.151
+ low_confidence no_oil_palm    oil_palm         0.7582             1.296
+12:37:33 | INFO | Figure written to C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\reports\figures\gradcam_cases_tuned.png

@@ -1,0 +1,177 @@
+# Central configuration of the oil palm detection pipeline.
+# Every tunable parameter is read from this file; no value is hard-coded in the source.
+seed: 42
+
+paths:
+  # Root for checkpoints, ONNX models, logs and benchmark outputs. Relative paths are
+  # resolved against the repository root. The environment variable OILPALM_ARTIFACTS
+  # overrides it (used on Colab to persist artifacts on Google Drive between sessions).
+  artifacts: artifacts
+  figures: 6_results/figures
+
+data:
+  raw_root: 1_data/raw                     # extracted Kaggle competition files (widsdatathon2019)
+  labels_csv: 1_data/raw/traininglabels.csv
+  image_dir: 1_data/raw/train_images
+  manifest: 1_data/splits/split_manifest.csv
+  split: {train: 0.70, val: 0.15, test: 0.15}
+  stratify: true
+  class_names: [no_oil_palm, oil_palm]   # index 0 = no plantation, 1 = plantation (has_oilpalm)
+  image_size: 256                        # native size of the Planet tiles (3 m/px -> 768 m footprint)
+  mean: [0.485, 0.456, 0.406]            # ImageNet normalisation (pretrained backbones)
+  std: [0.229, 0.224, 0.225]
+  min_score_train: 0.0                   # optional filter for low-agreement labels in train
+  leakage:
+    hash: phash
+    max_hamming: 4                       # near-duplicate threshold, see src/data/manifest.py
+
+loader:
+  batch_size: 64
+  num_workers: 4                         # 926 samples/s vs 456 with 0 workers (2.0x speed-up)
+  eval_num_workers: 2                    # validation/test loaders: fewer, non-persistent workers
+  prefetch_factor: 2
+  pin_memory: true
+  persistent_workers: true
+
+train_common:
+  max_epochs: 30
+  amp: true
+  early_stopping: {monitor: val_f1_pos, mode: max, patience: 6, min_delta: 0.002}
+  checkpoint_dir: 5_models/checkpoints  # <run>_best.pt (best weights) and <run>_last.pt (resumable state)
+  imbalance: class_weights               # class_weights | sampler | none
+
+experiments:
+  baseline:
+    description: Frozen ResNet-18 feature extractor, linear head, minimal augmentation
+    arch: resnet18
+    pretrained: true
+    freeze_backbone: true
+    head: {type: linear, dropout: 0.0}
+    augment: minimal                     # horizontal flip only
+    imbalance: none
+    loss: {label_smoothing: 0.0}
+    optimizer: {name: adam, lr: 1.0e-3, weight_decay: 0.0}
+    scheduler: {name: step, step_size: 10, gamma: 0.1}
+
+  tuned:
+    description: Fully fine-tuned EfficientNet-B0, MLP head, domain-specific augmentation
+    arch: efficientnet_b0
+    pretrained: true
+    freeze_backbone: false
+    head: {type: mlp, hidden: 256, dropout: 0.3}
+    augment: strong                      # D4 group (rot90 + flips), mild jitter, synthetic haze, RandomErasing
+    augment_params:
+      color_jitter: {brightness: 0.2, contrast: 0.2, saturation: 0.1, hue: 0.0}
+      haze_p: 0.2
+      random_erasing_p: 0.1
+    loss: {label_smoothing: 0.05}
+    optimizer:
+      name: adamw
+      lr_backbone: 3.0e-4
+      lr_head: 3.0e-3
+      weight_decay: 1.0e-2
+    scheduler: {name: cosine, warmup_epochs: 1}
+
+  # --- Ablations ---------------------------------------------------------------
+  # baseline and tuned differ in eight factors at once, so their gap cannot be
+  # attributed to any single one. Each ablation changes exactly ONE factor with
+  # respect to tuned (or, for the architecture, with respect to baseline).
+  abl_architecture:
+    description: Baseline recipe with the EfficientNet-B0 backbone (isolates the architecture)
+    arch: efficientnet_b0
+    pretrained: true
+    freeze_backbone: true
+    head: {type: linear, dropout: 0.0}
+    augment: minimal
+    imbalance: none
+    loss: {label_smoothing: 0.0}
+    optimizer: {name: adam, lr: 1.0e-3, weight_decay: 0.0}
+    scheduler: {name: step, step_size: 10, gamma: 0.1}
+
+  abl_no_class_weights:
+    description: Tuned recipe without class weights (isolates the imbalance treatment)
+    arch: efficientnet_b0
+    pretrained: true
+    freeze_backbone: false
+    head: {type: mlp, hidden: 256, dropout: 0.3}
+    augment: strong
+    augment_params:
+      color_jitter: {brightness: 0.2, contrast: 0.2, saturation: 0.1, hue: 0.0}
+      haze_p: 0.2
+      random_erasing_p: 0.1
+    imbalance: none
+    loss: {label_smoothing: 0.05}
+    optimizer: {name: adamw, lr_backbone: 3.0e-4, lr_head: 3.0e-3, weight_decay: 1.0e-2}
+    scheduler: {name: cosine, warmup_epochs: 1}
+
+  abl_minimal_aug:
+    description: Tuned recipe with minimal augmentation (isolates the custom augmentations)
+    arch: efficientnet_b0
+    pretrained: true
+    freeze_backbone: false
+    head: {type: mlp, hidden: 256, dropout: 0.3}
+    augment: minimal
+    loss: {label_smoothing: 0.05}
+    optimizer: {name: adamw, lr_backbone: 3.0e-4, lr_head: 3.0e-3, weight_decay: 1.0e-2}
+    scheduler: {name: cosine, warmup_epochs: 1}
+
+export:
+  onnx_path: 5_models/onnx/oilpalm_tuned.onnx
+  opset: 17
+  input_name: input
+  output_name: logits
+
+benchmark:
+  warmup: 10
+  runs: 100
+  batch_sizes: [1, 16]
+  num_threads: 4
+
+api:
+  host: 127.0.0.1
+  port: 8000
+  max_upload_mb: 20
+  low_confidence_threshold: 0.60
+  inference_threads: 2
+  max_concurrent_inferences: 4
+
+stress:
+  clients: 20
+  requests_per_client: 10
+  timeout_s: 120
+
+quantization:
+  calib_samples: 300                     # TRAIN images only, stratified by class
+  per_channel: true
+  quant_format: QDQ
+  calibrate_method: MinMax
+
+# --- Cross-domain case study: Peruvian Amazon --------------------------------
+# Zero-shot transfer of the Borneo model to a different continent and sensor.
+# Labels come from the Global Oil Palm Layer 2019 (Descals et al., 2021, ESSD,
+# CC-BY-4.0); imagery is Sentinel-2 L2A true colour (10 m/px), per-pixel median composites. A Borneo control
+# region with the SAME sensor and label source separates the sensor shift from
+# the geographic shift.
+crossdomain:
+  root: 1_data/crossdomain
+  oil_palm_map_url: https://zenodo.org/api/records/4473715/files/High_resolution_global_industrial_and_smallholder_oil_palm_map_for_2019.zip/content
+  stac_url: https://earth-search.aws.element84.com/v1
+  collection: sentinel-2-l2a
+  date_range: 2019-01-01/2020-12-31
+  max_scene_cloud: 40                    # scene-level cloud cover filter (%)
+  max_patch_cloud: 0.30                  # acquisitions with more SCL-flagged cloud in the patch are skipped
+  composite_size: 7                      # acquisitions per per-pixel median composite
+  min_acquisitions: 3
+  max_water_fraction: 0.30               # WiDS tiles are land scenes; open water is rejected
+  max_residual_cloud: 0.02               # composites with >2% bright, unsaturated pixels are rejected
+  patch_m: 768                           # ground footprint of one WiDS tile (256 px x 3 m)
+  positive_min_fraction: 0.10            # palm fraction >= 10% -> oil_palm
+  negative_max_fraction: 0.0             # palm fraction == 0   -> no_oil_palm (in-between discarded)
+  patches_per_class: 300
+  regions:
+    peru_amazon:
+      description: Ucayali, San Martin, Huanuco and Loreto (Peru)
+      bbox: [-77.2, -9.6, -73.8, -5.8]   # lon_min, lat_min, lon_max, lat_max
+    borneo_control:
+      description: Sabah and East/West Kalimantan (Borneo), same region as the training data
+      bbox: [109.0, -3.5, 119.0, 7.0]

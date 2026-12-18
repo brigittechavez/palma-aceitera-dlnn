@@ -1,0 +1,5 @@
+scenario,concurrent_clients,total_requests,successful,error_rate_pct,latency_mean_ms,latency_p50_ms,latency_p95_ms,latency_p99_ms,latency_max_ms,total_duration_s,rps,health_p50_under_load_ms,health_p99_under_load_ms,health_probes,server_inference_mean_ms,server_gradcam_mean_ms
+"1 client, with Grad-CAM (reference)",1,10,10,0.0,253.91,242.01,327.99,376.19,388.24,3.33,3.0,4.0,8.62,24,15.38,230.85
+"20 clients, with Grad-CAM",20,200,200,0.0,3577.59,3726.29,3825.67,3861.62,4021.27,38.35,5.22,4.14,12.31,341,18.86,723.27
+"20 clients, without Grad-CAM",20,200,200,0.0,203.82,209.42,331.52,708.92,773.87,3.12,64.06,35.16,63.23,17,36.14,
+"20 clients, BLOCKING endpoint (control)",20,200,200,0.0,333.64,337.31,443.92,491.16,497.94,4.33,46.15,244.24,293.66,12,,

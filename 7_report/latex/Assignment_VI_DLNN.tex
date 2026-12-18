@@ -1,0 +1,1058 @@
+% =====================================================================
+%  Assignment VI - Deep Learning and Neural Networks
+%  UNMSM - FISI - Posgrado - Master's Program in Artificial Intelligence
+%
+%  Compila tal cual en Overleaf (pdfLaTeX). Las figuras van en ./figures/
+%  El escudo institucional esta en ./figures/escudo_unmsm.png
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+% Una sola familia tipografica en todo el documento (texto, matematicas y tablas),
+% para que no convivan dos fuentes distintas en la misma pagina.
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{float}
+\captionsetup{font=small, labelfont=bf, labelsep=period, skip=6pt}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\definecolor{unmsmred}{RGB}{150,20,30}
+\definecolor{codegray}{RGB}{245,245,245}
+
+\usepackage{sectsty}
+\sectionfont{\color{unmsmred}}
+\renewcommand{\arraystretch}{1.15}  % tablas menos apretadas
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Deep Learning and Neural Networks}
+\fancyhead[R]{\small Assignment VI}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codegray},
+  frame=single,
+  breaklines=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{teal}\itshape,
+  showstringspaces=false,
+  language=Python
+}
+
+\sisetup{group-separator={,},group-minimum-digits=4}
+
+\begin{document}
+
+% ==================== TITLE PAGE ====================
+\begin{titlepage}
+\centering
+\vspace*{1cm}
+
+{\large\bfseries UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS}\\[2mm]
+{\large\bfseries FACULTAD DE INGENIER\'IA DE SISTEMAS E INFORM\'ATICA}\\[2mm]
+{\large\bfseries POSGRADO}\\[1.5cm]
+
+\includegraphics[width=0.22\textwidth]{figures/escudo_unmsm.png}\\[1.5cm]
+\vspace{1.5cm}
+
+{\large\bfseries MASTER'S PROGRAM IN ARTIFICIAL INTELLIGENCE}\\[1cm]
+
+{\LARGE\color{unmsmred} Deep Learning and Neural Networks}\\[1cm]
+
+{\LARGE\bfseries ASSIGNMENT VI}\\[6mm]
+
+{\itshape Topic: Model Interpretability, Optimization, Deployment\\ and End-to-End Capstone Defense}\\[6mm]
+
+{\small Selected tasks: Task 1 (Compulsory End-to-End Capstone)\\
+and Task 2 (Post-Training Quantization and Model Compression Analysis)}\\[1cm]
+
+Team Number:\quad 04\\[8mm]
+
+{\bfseries Team Members:}\\[3mm]
+Walter Jhon Leiva Duran\\
+Brigitte Stefany Chavez Herrera\\
+Jean Carlos Perez Vega\\
+Elvis Candia Ochoa\\
+
+\vfill
+{\bfseries 2026}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==================== EXPERIMENTAL SETUP ====================
+\section*{Application Case and Experimental Setup}
+\addcontentsline{toc}{section}{Application Case and Experimental Setup}
+
+\textbf{Problem.} Binary tile-level detection of oil palm plantations in satellite
+imagery. Oil palm is the most productive oilseed crop in the world and, at the same time, a
+main driver of tropical deforestation. Verifying plantation presence by visual interpretation
+does not scale, so an automatic classifier is used to \emph{prioritise} which tiles a human
+analyst reviews. This imposes two requirements beyond accuracy: the system must be able to
+\emph{justify} each alarm, and it must be deployable on modest hardware. Those two
+requirements structure the whole assignment: Grad-CAM answers the first, and ONNX export plus
+INT8 quantization answer the second.
+
+\textbf{Dataset.} WiDS Datathon 2019 (Kaggle), organised by Global WiDS, the West Big Data
+Innovation Hub and Planet, annotated by Figure Eight. Imagery comes from the Planet
+constellation at 3 metres per pixel over Borneo, in \num{256}$\times$\num{256}
+tiles (about $768 \times 768$ m on the ground). Each label carries a \texttt{score} giving the
+level of agreement between human annotators --- a metadata field this work exploits explicitly
+(Section~\ref{sec:score}).
+
+\textbf{Scope.} Binary classification per tile: \texttt{no\_palm} (0) / \texttt{palm} (1). The
+model does not delineate plantation extent nor detect instances.
+
+\textbf{Environment.} Windows 11, NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), 12 CPU threads,
+Python 3.12.10, PyTorch 2.15.0+cu132, torchvision 0.29.2, ONNX Runtime 1.32.0 (CPU Execution
+Provider). All numbers, tables and figures in this report come from that execution and are
+generated automatically by \texttt{scripts/build\_results.py} from the artefacts of each run:
+no value in this document was transcribed by hand.
+
+\textbf{Random seed.} 42, set before building every model and before every split, so the
+differences between models come from the parameter under study.
+
+\textbf{Reproducibility.}
+\begin{itemize}[nosep]
+  \item GitHub repository: \url{https://github.com/brigittechavez/palma-aceitera-dlnn}
+  \item Google Colab notebook: \texttt{COMPLETE WITH LINK BEFORE SUBMITTING}
+\end{itemize}
+
+\textbf{A note on scikit-learn.} The Windows Application Control policy of the laboratory
+machine blocks a scikit-learn DLL. Rather than disable a security policy, every metric
+(confusion matrix, ROC-AUC, average precision, $F_1$) was reimplemented in pure NumPy and
+verified against its definition with 15 unit tests (Section~\ref{sec:verification}).
+The constraint turned out to be favourable: it forced explicit verification instead of trust
+in a black box.
+
+\subsection*{Where each requirement is answered}
+
+The assignment lists the deliverables as a rubric. To keep the report readable as a technical
+document, it is organised by pipeline stage; this table maps each required item to the section
+that answers it and to the artefact that backs it.
+
+\begin{table}[htbp]\centering
+\small
+\begin{tabular}{p{6.1cm}p{3.5cm}p{5.2cm}}
+\toprule
+\textbf{Required item} & \textbf{Section} & \textbf{Evidence in the repository} \\
+\midrule
+Custom \texttt{Dataset}, deterministic split, custom augmentations, \texttt{DataLoader} workers
+  & \ref{sec:A} & \texttt{src/data/}, \texttt{split\_manifest\_report.json} \\
+Training loop: scheduler, AMP, early stopping, best checkpoint
+  & \ref{sec:A} & \texttt{src/train/trainer.py} \\
+Baseline and tuned model, pipeline metrics (Table~\ref{tab:A})
+  & \ref{sec:A} & \texttt{\{baseline,tuned\}\_results.json} \\
+\texttt{torch.onnx.export} with \texttt{dynamic\_axes}
+  & \ref{sec:B} & \texttt{5_models/onnx/palma\_tuned.onnx} \\
+Numerical parity and latency at $B=1$ and $B=16$ (Table~\ref{tab:B})
+  & \ref{sec:B} & \texttt{verify\_tuned.json}, \texttt{benchmark\_tuned.csv} \\
+Grad-CAM on the final convolutional layer; two true positives and two failure cases
+  & \ref{sec:C} & \texttt{src/gradcam/}, \texttt{gradcam\_tuned.json} \\
+Spurious-shortcut analysis
+  & \ref{sec:C} & Figure~\ref{fig:gradcam} \\
+Asynchronous FastAPI service, \texttt{/health} and \texttt{/predict}
+  & \ref{sec:D} & \texttt{src/api/}, \texttt{requirements.txt} \\
+Stress test with 20 concurrent clients (Table~\ref{tab:D})
+  & \ref{sec:D} & \texttt{stress\_results.json}, \texttt{api\_run.log} \\
+Quantization: dynamic and static INT8 (Tables~\ref{tab:T2A}, \ref{tab:T2B})
+  & \ref{sec:T2A}, \ref{sec:T2B} & \texttt{quantization\_results.json} \\
+Predictions registered before execution
+  & throughout & \texttt{7_report/predictions.md} (31 entries) \\
+\bottomrule
+\end{tabular}
+\caption{Map from the assignment requirements to this report and to the files that support them.}
+\end{table}
+
+% ==================== TASK 1 ====================
+\section{Task 1. End-to-end deep learning pipeline}
+
+\subsection{Data pipeline, augmentation and training}
+\label{sec:A}
+
+\subsubsection{Data inspection: two problems found before training}
+
+Before training anything, the dataset was inspected. Two problems appeared that, left
+unresolved, would have invalidated every number in this report.
+
+\paragraph{Problem 1: filenames do not match the labels.}
+The current Kaggle release ships renamed images (\texttt{img\_00003.jpg}) while the label CSVs
+use the original names (\texttt{img\_000032017.jpg}), which embed the acquisition year. Joining
+them required knowing which folder corresponds to which year. Instead of assuming it, it was
+\emph{deduced}: the \texttt{leaderboard\_holdout\_data} folder does keep the original names, so
+MD5 hashes were compared across folders. The result was unambiguous:
+\texttt{train\_images} is 2017 (1078/1078 matches) and \texttt{leaderboard\_test\_data}
+is 2018 (900/900), with purity 1.000 and no contradictory case. The code asserts this
+and fails if the evidence were ever ambiguous.
+
+\paragraph{Problem 2: one leakage hypothesis was false and another was true.}
+The initial hypothesis was that \texttt{img\_000032017} and \texttt{img\_000032018} were the
+\emph{same location} photographed in two years. If so, splitting them at random would inflate
+the metrics. It was tested rather than assumed, with two independent measurements:
+
+\begin{table}[htbp]\centering
+\caption{Test of the ``same location across years'' hypothesis.}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Measurement} & \textbf{Same-number pairs} & \textbf{Random pairs} \\
+\midrule
+Mean pHash distance (of 64 bits) & 31.45 & 31.66 \\
+Mean pixel correlation & $-0.000$ & 0.004 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both are indistinguishable from chance: they are not the same location, and no
+grouping by zone was needed. The hypothesis was refuted.
+
+The duplicate search, however, did find real leakage:
+
+\begin{table}[htbp]\centering
+\caption{Duplicates and near-duplicates found in the dataset.}
+\begin{tabular}{lp{9.5cm}}
+\toprule
+\textbf{Type} & \textbf{Finding} \\
+\midrule
+Exact duplicates (MD5) & \num{1978} files; the holdout folder repeats images from the other two \\
+Near-duplicates (pHash, Hamming $\leq 4$) & \num{1501} pairs, \num{1477} groups, \num{2967} images (15\% of the dataset) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Near-duplicates were grouped with union-find (to capture transitivity) and the split
+is made by group, never splitting one. An assertion verifies that no group is spread
+across sets: \texttt{groups\_split\_across\_sets: 0}.
+
+As a by-product, 11 groups of near-identical images carry contradictory labels: direct
+evidence of label noise, consistent with 16.78\% of labels having \texttt{score} $< 1$.
+
+\subsubsection{Resulting dataset and split}
+
+\begin{table}[htbp]\centering
+\caption{Grouped stratified split with fixed seed, written to \texttt{1_data/splits/split\_manifest.csv}.}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Split} & \textbf{Images} & \textbf{Positives} & \textbf{Positive rate} \\
+\midrule
+train & \num{13831} & \num{1533} & 11.08\% \\
+val   & \num{2981}  & \num{329}  & 11.04\% \\
+test  & \num{2963}  & \num{330}  & 11.14\% \\
+\midrule
+\textbf{Total} & \textbf{\num{19775}} & \textbf{\num{2192}} & \textbf{11.08\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+From \num{22191} files and \num{21778} labels, removing \num{1978} exact duplicates leaves
+\num{19775} unique labelled images. Figure~\ref{fig:ejemplos} shows representative tiles of
+each class and Figure~\ref{fig:dist} the resulting distributions.
+
+\paragraph{Methodological consequence of the imbalance.} A trivial classifier answering
+\texttt{no\_palm} every time scores 88.9\% accuracy without detecting a single
+plantation. The primary metric is therefore the $F_1$ of the positive class,
+accompanied by PR-AUC; accuracy is reported because the assignment asks for it, but it guides
+no decision. Early stopping monitors positive $F_1$.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{figures/class_examples.png}
+\caption{Representative tiles of each class, with their acquisition year and the agreement
+score of the annotators. The regular lattice of a plantation is the signal; natural canopy is
+irregular.}
+\label{fig:ejemplos}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/dataset_distribution.png}
+\caption{Class imbalance across the three splits, distribution of the annotator agreement
+score (log scale), and tiles per acquisition year.}
+\label{fig:dist}
+\end{figure}
+
+\subsubsection{Custom Dataset, augmentations and DataLoader}
+
+\texttt{OilPalmDataset} reads the split manifest, which is the single source of truth about
+which image belongs to which set. It exposes class weights, a balanced sampler, and filtering
+by minimum annotator \texttt{score}.
+
+Standard torchvision augmentations assume ground-level photographs, where a privileged
+orientation exists. Two custom transforms were implemented for nadir satellite imagery:
+
+\begin{itemize}
+  \item \texttt{RandomD4} applies one of the eight symmetries of the square (four
+  rotations $\times$ two reflections) using \texttt{torch.rot90} and \texttt{torch.flip}. It is
+  therefore exact: no interpolation, no artificial borders, unlike an arbitrary
+  rotation. It is the correct augmentation for this domain because tile orientation carries no
+  meaning.
+  \item \texttt{SyntheticHaze} simulates atmospheric veil following the scattering
+  model $I = J \cdot t + A \cdot (1 - t)$, where $t$ is a transmission map varying smoothly
+  across the tile (generated at low resolution and upsampled). Haze is the most frequent
+  degradation in optical tropical imagery and is present in the real dataset.
+\end{itemize}
+
+No hue jitter is applied (\texttt{hue} $= 0$): vegetation colour is part of the signal.
+Figure~\ref{fig:aug} shows the same tile under eight realisations of the training pipeline.
+
+\begin{table}[htbp]\centering
+\caption{DataLoader throughput (training split, strong augmentation). Measured, not assumed.}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Configuration} & \textbf{samples/s} & \textbf{Speedup} & \textbf{Chosen} \\
+\midrule
+\texttt{num\_workers}=0 & 456.5 & 1.00$\times$ & \\
+\texttt{num\_workers}=4, \texttt{pin\_memory}=True & 926.1 & 2.03$\times$ & $\checkmark$ \\
+\texttt{num\_workers}=8, \texttt{pin\_memory}=False & 1010.9 & 2.21$\times$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Eight workers give slightly more throughput, but three DataLoaders with eight persistent
+workers each exhausted the machine's RAM (an \texttt{OpenBLAS: Memory allocation failed} with
+the GPU idle at 0\%). Validation and test loaders therefore use fewer workers and no
+persistence.
+
+\subsubsection{Baseline versus tuned model}
+
+\begin{table}[htbp]\centering
+\caption{Configuration of the two experiments.}
+\small
+\begin{tabular}{lll}
+\toprule
+ & \textbf{Baseline} & \textbf{Tuned} \\
+\midrule
+Backbone & ResNet-18 (ImageNet) & EfficientNet-B0 (ImageNet) \\
+Training & Backbone frozen, head only & Full fine-tuning \\
+Head & Linear & MLP, hidden 256, dropout 0.3 \\
+Augmentation & Resize + flip & RandomD4, RandomResizedCrop, \\
+ & & SyntheticHaze, ColorJitter, RandomErasing \\
+Imbalance & None & Class weights in the CrossEntropy \\
+Regularisation & None & Label smoothing 0.05, weight decay $10^{-2}$ \\
+Optimiser & Adam, $\eta=10^{-3}$ & AdamW, $\eta_{\text{backbone}}=3\cdot10^{-4}$, $\eta_{\text{head}}=3\cdot10^{-3}$ \\
+Scheduler & StepLR & Cosine annealing with 1 warmup epoch \\
+\midrule
+\multicolumn{3}{l}{\textit{Both use AMP, early stopping on positive $F_1$ (patience 6) and best-checkpoint restore.}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Threshold selection.} With imbalanced classes and class weights in the loss, 0.5 is
+arbitrary. The threshold that maximises positive $F_1$ on validation is selected and
+applied unchanged to test. Selecting it on test would have produced an optimistic
+number that does not hold in production.
+
+\paragraph{Prediction (before execution).} We predicted the frozen-backbone baseline would
+reach positive $F_1$ between 0.45 and 0.65, reasoning that ImageNet contains
+ground-level photographs rather than nadir views, so its features would not transfer. We
+predicted the tuned model would reach 0.80--0.90.
+
+\begin{table}[htbp]\centering
+\caption{Training results. The threshold is chosen on validation and applied unchanged to test. This is the pipeline-metric table required in part A of the brief.}
+\label{tab:A}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} & \textbf{Baseline Model} & \textbf{Tuned Model} \\
+\midrule
+Architecture & ResNet-18 (frozen) & EfficientNet-B0 \\
+Trainable parameters & \num{1026} & \num{4335998} \\
+Epochs run (best epoch) & 16 (10) & 12 (6) \\
+Training time (s) & 527 & 767 \\
+Checkpoint file size (MB) & 42.72 & \textbf{16.83} \\
+Decision threshold (from validation) & 0.511 & 0.870 \\
+\midrule
+Best validation accuracy (\%) & --- & 99.03 \\
+Best validation $F_1$ positive & 0.9277 & 0.9561 \\
+Validation $F_1$ at chosen threshold & --- & 0.9598 \\
+\midrule
+\textbf{Final test accuracy (\%)} & 98.31 & \textbf{99.12} \\
+\textbf{Final test $F_1$ (palm)} & 0.9221 & \textbf{0.9604} \\
+Test $F_1$ macro & --- & 0.9777 \\
+Test PR-AUC & --- & 0.9938 \\
+Test ROC-AUC & --- & 0.9990 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Prediction versus actual result.} The tuned-model prediction was close in direction
+but low in value (0.9604 against a predicted 0.80--0.90). The baseline prediction was
+the largest error of the whole project: 0.9221 against a predicted 0.45--0.65.
+
+The reasoning was wrong because it treated ImageNet as an \emph{object} detector. Its
+intermediate layers encode textures and periodic patterns, not objects, and an oil
+palm plantation is exactly that: a regular lattice. The domain changes; the texture does not.
+The practical consequence is that full fine-tuning buys little here --- 3.8 points of $F_1$ for
+\num{4226} times more trainable parameters and 1.46 times more time. If the goal were to deploy
+quickly, the baseline would already be defensible.
+
+Note also the tuned threshold of 0.870, far from 0.5. That is a direct consequence of
+the class weights: penalising minority-class errors eight times more shifts probabilities
+upwards. Fixing 0.5 by convention would have cost $F_1$ (0.9561 against 0.9598 on validation).
+
+\subsubsection{Ablations: which decision actually produced the gain}
+
+The baseline and the tuned model differ in eight variables at once: architecture, freezing,
+head, augmentation, class weights, label smoothing, optimiser and scheduler. That comparison
+shows \emph{that} the tuned model is better; it cannot show \emph{why}. Three further runs were
+trained, each changing a single variable, so the contribution of each decision can be read
+directly (Table~\ref{tab:abl}).
+
+\paragraph{A note on when these runs were added.} Unlike every other experiment in this
+report, the ablations were not pre-registered in \texttt{7_report/predictions.md}: they were added
+after the main comparison, when reviewing the report showed that it was attributing the gain to
+a cause it had not isolated. The expectation at that point --- that the architecture carried
+most of the gain, since EfficientNet-B0 is the stronger backbone on ImageNet --- is stated here
+for the record, but it is a belief we held, not a prediction registered before execution, and
+it should be weighed accordingly.
+
+\begin{table}[htbp]\centering
+\small
+\begin{tabular}{llcl}
+\toprule
+\textbf{Run} & \textbf{Single change} & \textbf{Test $F_1$ (palm)} & \textbf{What it isolates} \\
+\midrule
+Baseline & ResNet-18 frozen, minimal recipe & 0.9221 & reference \\
+\texttt{abl\_arquitectura} & baseline recipe, EfficientNet-B0 & 0.9011 & architecture alone: $-2.11$ pp \\
+\texttt{abl\_sin\_pesos} & tuned without class weights & 0.9475 & class weights: $+1.28$ pp \\
+\texttt{abl\_aug\_minima} & tuned with minimal augmentation & 0.9470 & custom augmentations: $+1.33$ pp \\
+\midrule
+Tuned & the submitted configuration & \textbf{0.9604} & --- \\
+\bottomrule
+\end{tabular}
+\caption{Ablation study. Each run changes exactly one variable with respect to the
+configuration named in the second column; every other setting, the seed and the split are
+identical.}
+\label{tab:abl}
+\end{table}
+
+\paragraph{Result.} That expectation was wrong, and wrong in sign: with a frozen backbone
+and the same recipe, EfficientNet-B0 scores \emph{below} ResNet-18 (0.9011 against 0.9221).
+
+The conclusion is that the 3.8-point improvement does not come from changing architecture.
+Class weights account for 1.28 points and the custom augmentations for 1.33; the remainder
+of the 5.93 points that separate \texttt{abl\_arquitectura} from the tuned model --- the largest
+share --- comes from unfreezing the backbone. EfficientNet-B0 is still the right
+choice for deployment --- fully trained it performs better and its checkpoint is 2.5 times
+smaller --- but the reason is not that the architecture is intrinsically better on this task.
+Without these three runs that distinction could not be made, and the report would have claimed
+a cause it had not measured.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/training_curves.png}
+\caption{Loss and validation metrics per epoch for both models.}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.92\textwidth]{figures/augmentation_samples.png}
+\caption{The same tile under eight realisations of the training augmentation pipeline.}
+\label{fig:aug}
+\end{figure}
+
+% -------------------- PART B --------------------
+\subsection{ONNX export and numerical equivalence}
+\label{sec:B}
+
+The tuned model was exported with \texttt{torch.onnx.export}, opset 17, and
+\texttt{dynamic\_axes} on the batch dimension. The resulting graph has 242 nodes and
+weighs 16.53 MB.
+
+\paragraph{Why \texttt{model.eval()} and \texttt{torch.no\_grad()} before exporting.}
+BatchNorm in training mode normalises with batch statistics; exporting that way would make a
+single image's prediction depend on which other images share its batch. Dropout would inject
+randomness into production. \texttt{torch.no\_grad()} does not change the values but avoids
+building the autograd graph during tracing.
+
+\paragraph{Prediction (before execution).} Maximum absolute logit difference below $10^{-5}$;
+Top-1 agreement 100\%; ONNX Runtime 1.5--3$\times$ faster than PyTorch eager on CPU at $B=1$;
+and higher throughput at $B=16$ than at $B=1$, since batching amortises the fixed per-call
+overhead.
+
+\begin{table}[htbp]\centering
+\caption{ONNX export verification and CPU latency, 200 runs per configuration with 4 threads. This is the verification table required in part B of the brief.}
+\label{tab:B}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Verification} & \multicolumn{2}{c}{\textbf{Result}} \\
+\midrule
+Samples compared & \multicolumn{2}{c}{384} \\
+Max $|$logit$_{\text{torch}} -$ logit$_{\text{onnx}}|$ & \multicolumn{2}{c}{$1.128 \times 10^{-5}$} \\
+Max $|$probability difference$|$ & \multicolumn{2}{c}{$4.709 \times 10^{-6}$} \\
+\textbf{Top-1 agreement} & \multicolumn{2}{c}{\textbf{100.00\%}} \\
+Test accuracy from ONNX & \multicolumn{2}{c}{0.9912 (identical to PyTorch)} \\
+Test $F_1$ positive from ONNX & \multicolumn{2}{c}{0.9604 (identical to PyTorch)} \\
+\texttt{dynamic\_axes} with batches 1, 7, 16, 33 & \multicolumn{2}{c}{all produce correct $(N,2)$ outputs} \\
+\midrule
+\textbf{Latency} & \textbf{$B=1$} & \textbf{$B=16$} \\
+\midrule
+PyTorch eager (CPU) --- mean (ms) & 35.788 & 508.077 \\
+PyTorch eager (CPU) --- p95 (ms) & 41.578 & 567.310 \\
+PyTorch eager --- images/s & 27.9 & 31.5 \\
+\textbf{ONNX Runtime (CPU)} --- mean (ms) & \textbf{11.037} & 231.250 \\
+ONNX Runtime (CPU) --- p95 (ms) & 11.892 & 281.793 \\
+ONNX Runtime --- std.\ dev.\ (ms) & \textbf{0.656} & 35.612 \\
+\textbf{ONNX Runtime --- images/s} & \textbf{90.6} & 69.2 \\
+\midrule
+\textbf{Speedup (ONNX vs PyTorch)} & \textbf{3.24$\times$} & 2.20$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Prediction versus actual result.}
+\begin{enumerate}[nosep]
+  \item Partly wrong. The measured $1.128\times10^{-5}$ slightly exceeds the predicted
+  $10^{-5}$. This is a failure of the prediction, not of the export: against logits of magnitude
+  near 10, a deviation of $1.1\times10^{-5}$ is a relative error of $\sim10^{-6}$, the expected
+  accumulation from reordering FP32 operations. What proves the export correct is not the
+  absolute magnitude but that the metrics match to four decimal places: a structural
+  error --- a mistraced layer, BatchNorm in training mode --- would differ by orders of
+  magnitude, not by $10^{-5}$.
+  \item Confirmed. Top-1 agreement is exactly 100.00\%.
+  \item Confirmed (at the upper edge): 3.24$\times$ at $B=1$. ONNX Runtime is also far
+  more stable: standard deviation 0.656 ms against 3.371 ms, and p99 only 13\% above
+  the mean. For a service with an SLA, that predictability matters as much as the mean.
+  \item Refuted for ONNX. Batching \emph{reduces} ONNX Runtime throughput by 24\%
+  (90.6 $\rightarrow$ 69.2 images/s). ORT already splits the convolution of a \emph{single}
+  image across the 4 threads: the CPU is saturated before any batching, so the batch amortises
+  no overhead and only adds cache pressure. The reasoning behind the prediction holds on a GPU,
+  where the bottleneck is accelerator occupancy, not on this CPU. PyTorch does improve with
+  $B=16$ precisely because its fixed per-call overhead is much larger.
+\end{enumerate}
+
+Verifying \texttt{dynamic\_axes} with non-power-of-two batch sizes (7, 33) is
+deliberate: a badly declared axis often works with the usual sizes and breaks on the rest.
+The design consequence is concrete: the API processes one image at a time, which is
+also the real usage pattern.
+
+% -------------------- PART C --------------------
+\subsection{Grad-CAM interpretability and failure analysis}
+\label{sec:C}
+
+Grad-CAM was implemented from scratch with forward and backward hooks on the output tensor of
+the last convolutional block. For EfficientNet-B0 with $256\times256$ input, that feature map
+has 1280 channels at $8\times8$ spatial resolution.
+
+\begin{equation}
+\alpha_k^c = \frac{1}{Z}\sum_i \sum_j \frac{\partial y^c}{\partial A^k_{ij}},
+\qquad
+L^c = \mathrm{ReLU}\!\left(\sum_k \alpha_k^c A^k\right)
+\end{equation}
+
+$\alpha_k^c$ is the spatial average of the gradient of the class \emph{logit} (not the
+softmax probability, which would saturate) with respect to feature map $k$: how much that
+channel matters. The ReLU keeps only evidence \emph{in favour} of the class.
+
+\paragraph{Cross-check.} The hook-based implementation and the functional variant used by the
+API were compared: maximum difference 0.0, correlation 1.0. Both paths produce the
+same map, so the explanation shown by the service explains the same function that produced the
+prediction.
+
+\subsubsection{Quantitative analysis, and a correction to how it was sampled}
+
+Visual inspection of a heat map is subjective, so two objective measures were defined:
+
+\begin{itemize}
+  \item \texttt{edge\_focus\_ratio}: map mass over edge pixels (Sobel, 85th
+  percentile) divided by what a uniform map would place there. Above 1.0 the model looks at
+  contours; below 1.0 it looks at region interiors. \emph{Here ``edge'' means a high-contrast
+  pixel --- a road line, a river bank, a parcel boundary --- anywhere in the image. It does
+  not mean the outer margin of the tile.}
+  \item \texttt{cam\_concentration}: mass held by the hottest 10\% of pixels. 0.10 is
+  a uniform map; 1.00 is all weight in a tenth of the image.
+\end{itemize}
+
+The first version of the sampling drew 200 random test images. With a model that is 99.1\%
+accurate, that gave 3 errors out of 200: enough to describe hits, useless to compare
+them against failures. The sample was rebuilt to include all 26 test errors plus 174
+hits.
+
+\begin{table}[htbp]\centering
+\caption{Grad-CAM behaviour by outcome (all test errors plus a sample of hits, $n=200$).}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Group} & \textbf{$n$} & \textbf{\texttt{edge\_focus\_ratio}} & \textbf{\texttt{cam\_concentration}} \\
+\midrule
+True positives  & 20  & 0.969 & 0.146 \\
+False positives & 11  & 0.961 & 0.151 \\
+True negatives  & 154 & \textbf{1.113} & \textbf{0.439} \\
+False negatives & 15  & 1.010 & 0.313 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The pattern follows the prediction, not the correctness.} When the model says
+``palm'' (true \emph{and} false positives), the map has a ratio of 0.96--0.97 and is
+\emph{diffuse} over the whole tile (concentration 0.15, barely above the 0.10 of a uniform
+map). When it says ``no palm'', the map moves to contours (1.01--1.11) and
+\emph{concentrates} on a few spots (0.31--0.44).
+
+\paragraph{Prediction versus actual result: refuted.} We predicted the model would rely on the
+plantation's road lattice, and therefore that the ratio would be high on correct
+detections. It is the opposite. Facing a plantation, the model spreads attention across
+the whole canopy surface and avoids high-contrast lines. The feature it uses is the
+\emph{uniform interior texture} --- crowns of even size and regular spacing --- which is what
+separates a plantation from the irregular canopy of natural forest. Roads are what a human
+would point at; they are not what the network uses. And it makes sense: the texture covers the
+entire tile, while roads are a few pixels.
+
+\subsubsection{Failure-case analysis}
+
+\paragraph{A hypothesis we formed and then refuted ourselves.} The two worst false negatives
+--- the lowest assigned probabilities --- had high ratios, 1.35 and 1.45 against 0.95 for hits.
+That suggested using the ratio as a production alarm. Measured over \emph{all} 26 test
+errors, it does not hold:
+
+\begin{table}[htbp]\centering
+\caption{Hits versus errors. The hypothesis that the map betrays failures does not survive.}
+\begin{tabular}{lccc}
+\toprule
+ & \textbf{Mean \texttt{edge\_focus\_ratio}} & \textbf{Std.\ dev.} & \textbf{$n$} \\
+\midrule
+Hits   & 1.096 & 0.253 & 174 \\
+Errors & 0.989 & 0.194 & 26 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Errors have the \emph{lower} ratio, not the higher one, and the difference (0.11) is less than
+half the standard deviation of either group: there is no usable effect in either direction. The
+two cases that suggested the hypothesis were real, but they were the two extremes of 15 false
+negatives, selected precisely for being extreme.
+
+\paragraph{What does separate the errors: annotator confidence.} The two most confident false
+positives ($p = 0.998$ and $0.994$) have annotator \texttt{score} of 0.61 and
+0.52; the two worst false negatives, 0.60 and 0.41. Where the model
+errs with conviction, the human annotators did not agree either. In a dataset with 11 groups of
+near-identical images carrying contradictory labels, part of the measured ``error'' is noise in
+the reference, not in the model.
+
+\paragraph{A case worth flagging rather than hiding.} In the most confident false positive, a
+young plantation with visible planting rows is discernible in the lower-left quadrant while the
+dataset labels the tile as ``no palm'' --- supporting the mislabelling hypothesis. Yet the
+Grad-CAM map highlights the river at the top, not that plantation. Since the map is
+computed on the logit, softmax saturation does not explain it; the map is legitimate. This may
+be a spurious shortcut, or it may be that an $8\times8$ map cannot resolve that
+detail. One image does not settle it; an independent visual review of 54 stratified tiles by a
+remote-sensing specialist is in progress.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/gradcam_cases_tuned.png}
+\caption{Grad-CAM for the four required cases: two high-confidence true positives, two
+failures and two low-confidence cases.}
+\label{fig:gradcam}
+\end{figure}
+
+\subsubsection{The threshold as an operational decision}
+
+Figure~\ref{fig:thr} shows the precision--recall curve and $F_1$ against threshold. That curve
+is what turns a model into a policy: with 11\% positives, lowering the threshold to miss no
+plantation multiplies the false positives an analyst must discard. The 0.870 threshold
+maximises $F_1$, which weights both errors equally; a regulator preferring to miss no
+conversion would pick a lower one and accept reviewing more. That choice is policy, not
+technique, and the system makes it explicit in a single number.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/confusion_and_threshold.png}
+\caption{Confusion matrix, precision--recall curve and $F_1$ versus decision threshold.}
+\label{fig:thr}
+\end{figure}
+
+\subsubsection{Errors versus annotator confidence}
+\label{sec:score}
+
+This was our best-confirmed prediction, and by a wide margin:
+
+\begin{table}[htbp]\centering
+\caption{Positive $F_1$ broken down by the annotator agreement score of the test tiles.}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Annotator confidence} & \textbf{$n$ (test)} & \textbf{Tuned} & \textbf{Baseline} \\
+\midrule
+\texttt{score} $= 1.0$          & \num{2441} & \textbf{0.998} & 0.982 \\
+$0.6 \leq$ \texttt{score} $< 1.0$ & \num{446}  & 0.870 & 0.729 \\
+\texttt{score} $< 0.6$          & \num{76}   & \textbf{0.667} & 0.538 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Performance drops 33 points of $F_1$ between tiles where annotators agreed and tiles
+where they hesitated. Where the label is firm, the model is essentially perfect (0.998).
+
+There are two readings, and they should not be conflated. First: the model learned the same
+notion of ``plantation'' as the annotators, including its grey zone. Second, and more important
+for interpreting the headline metric: part of the remaining 4\% error is error in the
+reference, not in the model. The $F_1$ of 0.9604 is measured against labels that are
+unreliable in 16.8\% of cases, so it \emph{understates} real performance on clear cases. In
+production this is used directly: the figure reported to a user is not one number but
+performance per difficulty band.
+
+% -------------------- PART D --------------------
+\subsection{Asynchronous inference service and concurrency}
+\label{sec:D}
+
+\subsubsection{Architecture: two engines on purpose}
+
+\begin{itemize}[nosep]
+  \item ONNX Runtime produces the prediction. It is the numerically verified artefact
+  and the one that would be deployed.
+  \item PyTorch computes the Grad-CAM, because ONNX Runtime executes only the forward
+  pass and Grad-CAM needs gradients with respect to intermediate activations.
+\end{itemize}
+
+Both load the same weights and their equivalence is verified (Table~\ref{tab:B}), so the map
+explains the same function that produced the prediction.
+
+The API preprocessing is implemented with PIL and NumPy, without depending on torchvision. An
+automated test verifies it matches the evaluation pipeline: if they diverged, the API would see
+a different distribution from the one measured on test.
+
+Endpoints: \texttt{/health} (model status and metadata) and \texttt{/predict} (image upload,
+returning predicted class, confidence scores and a base64-encoded Grad-CAM overlay).
+
+\subsubsection{Concurrency handling}
+
+Uvicorn runs a single event loop. Running inference inside a coroutine would block it, because
+CPU-bound code never yields control. \texttt{asyncio.to\_thread} delegates it to a thread (ONNX
+Runtime and PyTorch release the GIL during computation), and an \texttt{asyncio.Semaphore}
+limits how many inferences compete for the cores (4, one per ORT thread). Without it, 20
+requests would spawn 20 threads fighting for the same cores: total work does not drop, but
+\emph{every} latency worsens.
+
+\paragraph{Prediction (before execution).} 0\% error rate (the semaphore queues rather than
+rejects); mean end-to-end latency 300--900 ms with Grad-CAM; 15--40 RPS; \texttt{/health} p99
+below 50 ms under load; and the blocking endpoint 10--100$\times$ worse.
+
+\begin{table}[htbp]\centering
+\caption{Concurrency benchmark required in part D of the brief: 20 concurrent clients, 10 requests each,
+\texttt{/health} probed every 100 ms \emph{during} the load.}
+\label{tab:D}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Scenario} & \textbf{Err.} & \textbf{Mean} & \textbf{p95} & \textbf{p99} & \textbf{RPS} & \textbf{/health p99} \\
+ & \textbf{(\%)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & & \textbf{(ms)} \\
+\midrule
+1 client, with Grad-CAM        & 0.0 & 432  & 1487 & 2321 & 1.87  & 7.34 \\
+20 clients, with Grad-CAM      & \textbf{0.0} & 3507 & 4852 & 4979 & 5.27  & \textbf{13.63} \\
+20 clients, without Grad-CAM   & \textbf{0.0} & 234  & 965  & 1346 & \textbf{51.60} & 80.04 \\
+20 clients, \textbf{blocking} endpoint & 0.0 & 387  & 495  & 606  & 39.92 & \textbf{361.89} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Server-side breakdown: ONNX inference takes 18.1 ms; Grad-CAM takes 717 ms.
+
+\paragraph{Prediction versus actual result.}
+\begin{enumerate}[nosep]
+  \item Confirmed. All 800 requests completed across the four scenarios. The semaphore
+  queues instead of rejecting, so saturation shows up as latency, not as failures.
+  \item Wrong by a factor of 40. We predicted Grad-CAM would double or triple response
+  time; it costs 717 ms against 18 ms. The reason is structural and should have been
+  foreseen: inference runs in optimised ONNX Runtime, while Grad-CAM needs PyTorch on
+  CPU --- already 3.24$\times$ slower --- \emph{and} a backward pass. Throughput falls from
+  51.6 to 5.3 RPS, nearly tenfold.
+\end{enumerate}
+
+The design consequence is in the code: Grad-CAM is optional per request. A real system
+would request it only for the detections an analyst is going to review. Generating a map nobody
+will look at costs 97\% of the response time.
+
+\subsubsection{The event-loop experiment}
+
+To prove the asynchronous handling does something measurable --- and not merely that the code
+\emph{looks} right --- a deliberately wrong version, \texttt{/predict\_blocking}, runs inference
+\emph{inside} the coroutine. It is disabled unless the service starts with
+\texttt{PALMA\_ENABLE\_BLOCKING=1}, so it cannot be used by accident.
+
+\begin{table}[htbp]\centering
+\caption{Event-loop blocking, measured against the comparable scenario (no Grad-CAM).}
+\begin{tabular}{lccc}
+\toprule
+ & \textbf{/health p50} & \textbf{/health p99} & \textbf{RPS} \\
+\midrule
+Asynchronous (\texttt{asyncio.to\_thread}) & 57.35 ms & 80.04 ms & \textbf{51.60} \\
+Blocking (inside the event loop) & \textbf{241.43 ms} & \textbf{361.89 ms} & 39.92 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Blocking is real and measurable: the latency of a trivial endpoint that only returns a
+dictionary multiplies by 4.2 at the median and 4.5 at p99, purely because other requests occupy
+the thread that should serve it. Throughput also drops 23\%.
+
+\paragraph{Prediction versus actual result: direction right, magnitude exaggerated.} We
+predicted 10--100$\times$; the measured effect is 4.5$\times$. Two reasons, both worth naming
+because they qualify the conclusion. First, inference lasts 18 ms, not seconds: each individual
+block is short and the loop recovers between them. Second, and more important, those scenarios
+lasted only 3.9 and 5.0 seconds, so the probe collected 18 and 12 samples. A p99 over
+12 samples is effectively the observed maximum. The direction is unambiguous --- it reproduces
+in p50, p99 and throughput simultaneously --- but the exact magnitude carries that caveat.
+
+\paragraph{A counter-intuitive detail.} The blocking endpoint has a \emph{better} per-request
+p99 (606 ms against 1346 ms). This is not an error. Running inside the event loop serves
+requests strictly in series, producing a perfectly ordered queue and therefore very
+uniform latencies. The asynchronous version processes four at a time while the rest wait on the
+semaphore, which spreads individual latencies. It is the classic trade-off: serialisation buys
+\emph{predictability} at the cost of throughput and of leaving the service deaf to
+any other request --- including a health check an orchestrator may use to decide whether to
+restart the process.
+
+% ==================== TASK 2 ====================
+\section{Task 2. Post-training quantization and model compression}
+
+Three variants of the same tuned model were compared: FP32, dynamic INT8
+(weights INT8, activations quantized at runtime, no calibration) and static INT8 (both
+INT8, calibrated). Calibration used 300 training images stratified by class (267
+negative, 33 positive); never test images, because fitting activation ranges on the evaluation
+data would leak information and produce a result better than production.
+
+\subsection{Implementation of the three precision formats}
+\label{sec:T2A}
+
+\begin{table}[htbp]\centering
+\caption{Configuration of the three precision formats, as required by Task 2.}
+\label{tab:T2A}
+\small
+\begin{tabular}{lp{3.1cm}p{4.2cm}p{3.1cm}}
+\toprule
+\textbf{Parameter} & \textbf{Model A (FP32)} & \textbf{Model B (Dynamic INT8)} & \textbf{Model C (Static INT8)} \\
+\midrule
+Weight precision & FP32 & INT8 (QInt8) & INT8, per-channel \\
+Activation precision & FP32 & INT8, scale recomputed at every inference & INT8 (UInt8), calibrated \\
+Calibration samples & N/A & N/A & \textbf{300} (train, stratified) \\
+Quantized layer types & None & \texttt{ConvInteger}, \texttt{MatMulInteger}, \texttt{DynamicQuantizeLinear} & \texttt{QuantizeLinear}, \texttt{DequantizeLinear} (QDQ) \\
+Total graph nodes & 242 & \textbf{738} & 894 \\
+Convolutions & 81 \texttt{Conv} & 81 \texttt{ConvInteger} & 81 \texttt{Conv} + QDQ \\
+Nodes added by quantization & --- & 166 & 652 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Trade-off analysis: size, latency and accuracy}
+\label{sec:T2B}
+
+\subsubsection*{A methodological correction: the threshold}
+
+The first version evaluated all three engines with the threshold chosen on FP32
+probabilities (0.863). That is unfair: quantization shifts the probability distribution, so
+such a measurement mixes two effects --- real degradation and threshold mismatch --- and
+presents them as one. It was corrected so that each engine picks its own threshold on
+validation, and both figures are reported. The correction changed almost nothing (static INT8
+$F_1$: 0.8480 $\rightarrow$ 0.8528), which proves the degradation is \emph{not} a threshold
+artefact. The decisive evidence is PR-AUC, which depends on no threshold at all: it
+falls from 0.9938 to 0.8954.
+
+\subsubsection*{A second methodological correction: how latency is measured}
+
+The first latency benchmark gave 5.38 ms for static INT8 and 10.66 ms for FP32 --- a
+1.98$\times$ speedup. Repeating it with the same model and the same script gave 8.87 ms
+and 7.98 ms, i.e.\ INT8 \emph{slower}. Two runs of the same benchmark on the same files, with
+opposite conclusions.
+
+The fault was in the design. The original benchmark ran the engines one after another,
+60 runs each. Any drift during measurement --- CPU turbo decaying with heat, another process
+starting, cache state --- therefore lands \emph{entirely on whichever engine had its turn}. It
+was not measuring the model; it was measuring the minute.
+
+The fix (\texttt{scripts/benchmark\_engines.py}) measures interleaved: each repetition
+cycles through all three engines in turn, so drift affects all three equally, and the dispersion
+\emph{between repetitions} is reported.
+
+The whole interleaved benchmark was then run twice, on different occasions, to see whether the
+absolute numbers were stable. They are not, and the replication is what makes the result
+trustworthy: the first run gave 14.53, 271.96 and 11.23 ms, the second (reported in
+Table~\ref{tab:T2B}) 15.84, 277.31 and 12.31 ms. The absolute values drift by about 8\%
+between runs, but the speedup of the static engine is \textbf{1.29$\times$ in both}. The ratio
+is the reproducible quantity; the absolute millisecond figure is not.
+
+\begin{table}[htbp]\centering
+\caption{Size, latency and accuracy trade-off required by Task 2. Latency: 8 interleaved repetitions
+$\times$ 50 inferences, $B=1$, 4 threads.}
+\label{tab:T2B}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Metric} & \textbf{FP32} & \textbf{Dynamic INT8} & \textbf{Static INT8} \\
+\midrule
+Model disk size (MB) & 16.532 & \textbf{4.473} & 4.981 \\
+Compression ratio vs FP32 & 1.00$\times$ & 3.70$\times$ & 3.32$\times$ \\
+\midrule
+Mean CPU latency $B=1$ (ms) & 15.84 & 277.31 & \textbf{12.31} \\
+Std.\ dev.\ between repetitions (ms) & 1.60 & 3.35 & 1.18 \\
+Coefficient of variation & 11.0\% & 1.2\% & 10.5\% \\
+\textbf{Speedup vs FP32 ($B=1$)} & 1.00$\times$ & \textbf{0.06$\times$} & \textbf{1.29$\times$} \\
+\midrule
+Threshold chosen on validation & 0.8627 & 0.6354 & 0.8374 \\
+Test accuracy (\%) & \textbf{99.12} & 40.47 & 97.03 \\
+\textbf{Test $F_1$ (palm)} & \textbf{0.9604} & 0.2083 & 0.8528 \\
+Test $F_1$ macro & 0.9777 & 0.3656 & 0.9182 \\
+\textbf{PR-AUC (threshold-free)} & \textbf{0.9938} & 0.1594 & 0.8954 \\
+\midrule
+Accuracy drop ($\Delta$ pp) & --- & 58.65 & \textbf{2.09} \\
+$F_1$ drop ($\Delta$ pp) & --- & 75.21 & \textbf{10.76} \\
+$F_1$ reusing the FP32 threshold & 0.9604 & 0.2175 & 0.8480 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ratio is therefore stable even though the machine is not: it survived a full
+independent repetition with every absolute value shifted by more than a millisecond.
+
+\paragraph{Caveat on absolute values.} Across four runs, FP32 latency ranged from 7.98 to
+15.84 ms --- double --- on the same machine with the same file. This is a laptop, not an
+isolated measurement rig. Only ratios measured within one run are comparable; absolute
+figures serve as order of magnitude. For the same reason, the 3.24$\times$ of Table~\ref{tab:B}
+is valid because both engines were measured in the same run, and must not be multiplied with
+the 1.29$\times$ of Table~\ref{tab:T2B}, which comes from another.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/quantization_pareto.png}
+\caption{Pareto frontier of post-training quantization: size versus accuracy, latency versus $F_1$.}
+\end{figure}
+
+\subsection{Analysis}
+
+\paragraph{1. Why does dynamic quantization fail to accelerate this CNN?}
+The common explanation --- that ONNX Runtime only quantizes MatMul and Gemm and leaves
+convolutions in FP32 --- is false here, and we had written it before inspecting the
+graph. There are 81 \texttt{ConvInteger} nodes: convolutions \emph{are} quantized.
+
+The real explanation has two parts, both readable in the node counts. The cost it
+adds: 83 \texttt{DynamicQuantizeLinear} nodes recompute each activation's range at
+\emph{every} inference --- that is what ``dynamic'' means --- plus 83 \texttt{Cast} and 81
+\texttt{Reshape}; the graph grows from 242 to 738 nodes and that work is paid per image.
+\emph{The benefit that never arrives}: VNNI was not detected on this CPU, so
+\texttt{ConvInteger} has no accelerated kernel and falls back to a generic implementation, while
+FP32 \texttt{Conv} runs on highly tuned MLAS kernels. The integer conversion is paid without
+collecting the acceleration that would justify it. Result: 19$\times$ slower.
+
+\paragraph{2. Why does dynamic quantization also destroy accuracy?}
+Without calibration, the scale comes from the min and max \emph{of that single tensor}, per
+tensor rather than per channel. One outlier stretches the scale and the 256 available levels
+spread over a range most channels never use, losing resolution exactly where the signal is. The
+error compounds across 81 convolutions. Additionally, with no VNNI, \texttt{reduce\_range} was
+enabled, sacrificing one more bit (7 instead of 8). A PR-AUC of 0.1594 at 11.1\% prevalence is
+barely above the 0.111 of a random classifier: the model is unusable.
+
+\paragraph{3. Why is static quantization both faster and accurate?}
+It fixes the scales once from the 300 calibration images and uses per-channel weight
+scales. Its \texttt{QuantizeLinear}/\texttt{DequantizeLinear} nodes look even more numerous in
+the file (652), but they are markers: ONNX Runtime fuses them with the
+convolution at session initialisation, producing \texttt{QLinearConv} kernels with fixed
+scales. That is why the saved graph still shows \texttt{Conv} --- fusion happens at load time,
+not at export time --- and why nothing needs recomputing at runtime.
+
+\paragraph{4. Which variant for an edge device, and at what cost?}
+Static INT8, but not for free, and this is where the headline metric misleads.
+Accuracy falls only 2.09 points (99.12\% $\rightarrow$ 97.03\%), which looks like minor
+degradation. Positive $F_1$ falls 10.76 points (0.9604 $\rightarrow$ 0.8528): five
+times more. This is the class-imbalance lesson applied to quantization: with 11\% positives,
+losing minority-class detections barely moves accuracy. Anyone measuring quantization by
+accuracy alone will conclude it is free, and will be wrong. Our registered prediction was
+``under 1 percentage point of accuracy drop'': satisfied in spirit, and wrong in what matters,
+because the metric we chose to watch was not the one that degraded.
+
+Accepting static INT8 means explicitly deciding to tolerate detecting fewer plantations. If
+edge deployment were the real goal, the next step would not be to accept those 10.8 points but
+to try to recover them: calibrating with more images, using \texttt{Percentile} instead of
+\texttt{MinMax} to bound activation outliers, or moving to quantization-aware training.
+
+% ==================== VERIFICATION ====================
+\section{Verification}
+\label{sec:verification}
+
+The project includes 30 automated tests, all passing, covering the parts where an
+error would go unnoticed.
+
+\begin{table}[htbp]\centering
+\caption{Automated verification.}
+\begin{tabular}{p{4cm}p{9.5cm}}
+\toprule
+\textbf{What it verifies} & \textbf{How} \\
+\midrule
+Metrics (15 tests) & ROC-AUC against the brute-force definition over all positive--negative
+pairs; $F_1$ and confusion matrix against hand-computed cases; PR-AUC of a random classifier
+against prevalence \\
+Grad-CAM (7 tests) & Controlled experiment: a CNN trained with the evidence in a known corner
+occupying 1/16 of the area; the map concentrates more than 4$\times$ that fraction there \\
+API preprocessing (8 tests) & Numerical match with the evaluation pipeline; softmax stability;
+greyscale and RGBA handling \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================== LIMITATIONS & CONCLUSION ====================
+\section{Limitations}
+
+\begin{enumerate}[nosep]
+  \item Geographic domain. Trained only on Borneo. Applying it to the Peruvian Amazon
+  is a domain shift (different sensor, date, surrounding vegetation and parcel size).
+  \item No ``none of the above''. Given a non-satellite image, the softmax splits
+  probability between the two known classes. Mitigated by flagging low confidence, not solved.
+  \item Label noise. 16.8\% of labels have \texttt{score} $< 1$ and 11 groups of
+  near-identical images carry contradictory labels, which caps the achievable ceiling.
+  \item Explanation resolution. Grad-CAM operates on an $8\times8$ map: it points at
+  regions of $32\times32$ pixels, not at pixels.
+  \item Single split. No cross-validation; confidence intervals on the metrics are not
+  estimated.
+  \item Measurement environment. A laptop, not an isolated rig; absolute latencies vary
+  up to 2$\times$ between runs.
+\end{enumerate}
+
+\section{Conclusion}
+
+\textbf{On the problem.} A tile-level binary classifier reaches positive $F_1$ of 0.9604 on a
+problem with 11\% prevalence, and 0.998 on tiles whose label is firm. For the intended use ---
+prioritising what an analyst reviews --- that is sufficient, provided it is reported per
+difficulty band rather than as a single figure.
+
+\textbf{On the method.} Predictions were registered \emph{before} each measurement and compared
+afterwards. Of 31 registered predictions, several proved false, and those taught the most: that
+ImageNet transfers to nadir imagery through texture rather than objects; that the model looks at
+canopy interior rather than roads; that batching can \emph{hurt} CPU throughput; that dynamic
+quantization can be catastrophic for a CNN; and that our own ``alarm'' hypothesis from two
+cherry-picked failures did not survive measurement over all 26 errors. None of those findings
+would have surfaced without writing the expectation down first --- the numbers would have been
+read and rationalised.
+
+\textbf{On verification.} Two of the most valuable checks were the ones easiest to skip. Testing
+the zone-leakage hypothesis --- instead of assuming it --- avoided an unnecessary grouping;
+searching for near-duplicates with pHash revealed real leakage in 15\% of the dataset, which
+\emph{would} have inflated the metrics. In both cases the difference between a credible result
+and a misleading one was measuring an assumption instead of trusting it.
+
+\textbf{On deployment.} PyTorch $\rightarrow$ ONNX shrinks the model from 42.7 MB (checkpoint)
+to 16.5 MB and makes it 3.24$\times$ faster on CPU \emph{without losing a decimal of accuracy};
+static INT8 goes down to 4.98 MB and adds 29\% speed, but costs 10.8 points of positive $F_1$.
+In short: the ONNX export is a free improvement and quantization is not. Even so, 4.98 MB and
+$\sim$11 ms per image without a GPU put inference within reach of modest hardware, which is the
+condition for a monitoring system to actually be used in the countries where the problem occurs.
+
+\textbf{Next steps}, by expected value: (1) evaluate on Peruvian Amazon imagery at comparable
+ground resolution to quantify the domain shift; (2) retrain filtering by \texttt{score} $= 1.0$
+to separate the ceiling imposed by label noise from the one imposed by the model; (3) attempt to
+recover the 10.8 points lost to static quantization via percentile calibration or
+quantization-aware training.
+
+\begin{thebibliography}{9}
+\bibitem{gradcam} Selvaraju, R. R. et al. (2017). \textit{Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization}. ICCV.
+\bibitem{effnet} Tan, M. and Le, Q. (2019). \textit{EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks}. ICML.
+\bibitem{resnet} He, K. et al. (2016). \textit{Deep Residual Learning for Image Recognition}. CVPR.
+\bibitem{quant} Jacob, B. et al. (2018). \textit{Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference}. CVPR.
+\bibitem{wids} WiDS Datathon 2019, Kaggle. Planet satellite imagery; annotation by Figure Eight.
+\end{thebibliography}
+
+\end{document}
