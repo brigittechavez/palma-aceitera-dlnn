@@ -17,6 +17,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
 
@@ -122,25 +123,40 @@ def measure_latency(session, input_name: str, image_size: int, batch_sizes=(1, 1
 
 
 def pareto_plot(rows: list[dict], out_path: Path) -> None:
-    """Pareto plot: model size and latency versus quality."""
+    """Pareto plot: model size and CPU latency against quality.
+
+    Both panels carry accuracy, which is the axis the brief names, and the positive-class
+    $F_1$ beside it. On a test set with 11% positives the two disagree sharply under
+    quantization, and showing only one of them is what makes INT8 look either free or
+    catastrophic depending on which was chosen.
+    """
     frame = pd.DataFrame(rows)
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), constrained_layout=True)
     colors = {FP32: BLUE, INT8_DYNAMIC: AMBER, INT8_STATIC: GREEN}
-    for _, row in frame.iterrows():
-        color = colors.get(row.model, "#888")
-        axes[0].scatter(row.size_mb, 100 * row.accuracy, s=140, color=color, edgecolor="white")
-        axes[0].annotate(row.model, (row.size_mb, 100 * row.accuracy), textcoords="offset points",
-                         xytext=(0, 11), ha="center", fontsize=8)
-        axes[1].scatter(row.latency_b1_ms, 100 * row.f1_pos, s=140, color=color, edgecolor="white")
-        axes[1].annotate(row.model, (row.latency_b1_ms, 100 * row.f1_pos), textcoords="offset points",
-                         xytext=(0, 11), ha="center", fontsize=8)
-    axes[0].set_xlabel("model size on disk (MB)")
-    axes[0].set_ylabel("test accuracy (%)")
-    axes[0].set_title("Size versus accuracy")
-    axes[1].set_xlabel("mean CPU latency, B=1 (ms)")
-    axes[1].set_ylabel("$F_1$ of class oil_palm (%)")
-    axes[1].set_title("Latency versus $F_1$")
+    for axis, (x_column, x_label, title) in zip(axes, [
+            ("size_mb", "model size on disk (MB)", "Size versus quality"),
+            ("latency_b1_ms", "mean CPU latency, B=1 (ms)", "Latency versus quality")]):
+        for _, row in frame.iterrows():
+            color = colors.get(row.model, "#888")
+            axis.scatter(row[x_column], 100 * row.accuracy, s=150, color=color,
+                         edgecolor="white", zorder=3)
+            axis.scatter(row[x_column], 100 * row.f1_pos, s=130, color=color,
+                         edgecolor=color, facecolor="white", marker="D", zorder=3)
+            axis.plot([row[x_column], row[x_column]], [100 * row.accuracy, 100 * row.f1_pos],
+                      color=color, linewidth=1.0, alpha=0.5, zorder=2)
+            axis.annotate(row.model, (row[x_column], 100 * max(row.accuracy, row.f1_pos)),
+                          textcoords="offset points", xytext=(0, 11), ha="center", fontsize=8)
+        axis.set_xlabel(x_label)
+        axis.set_ylabel("test accuracy / $F_1$ (%)")
+        axis.set_title(title)
+        # Headroom so the point labels never collide with the panel title.
+        axis.set_ylim(min(100 * frame.f1_pos.min(), 100 * frame.accuracy.min()) - 8, 112)
     axes[1].set_xscale("log")
+    legend = [Line2D([], [], marker="o", color="#555", linestyle="", markersize=8,
+                     label="test accuracy"),
+              Line2D([], [], marker="D", color="#555", linestyle="", markersize=7,
+                     markerfacecolor="white", label="$F_1$ of class oil_palm")]
+    axes[0].legend(handles=legend, loc="lower right", fontsize=8, frameon=False)
     fig.suptitle("Pareto frontier of post-training quantization", fontsize=10)
     fig.savefig(out_path)
     plt.close(fig)
@@ -151,6 +167,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--experiment", default="tuned", choices=["baseline", "tuned"])
     parser.add_argument("--calib-samples", type=int, default=None,
                         help="number of calibration images (overrides the config)")
+    parser.add_argument("--figure-only", action="store_true",
+                        help="redraw the Pareto figure from the saved results and exit, "
+                             "without repeating the quantization or the measurements")
     return parser.parse_args()
 
 
@@ -160,6 +179,15 @@ def main() -> None:
     apply_report_style()
 
     cfg = load_config()
+    if args.figure_only:
+        saved = read_json("5_models/quant/quantization_results.json")
+        if not saved:
+            raise SystemExit("No saved results. Run this script without --figure-only first.")
+        figure_path = ensure_dir(cfg["paths"]["figures"]) / "quantization_pareto.png"
+        pareto_plot(saved["comparison"], figure_path)
+        logger.info("Pareto figure redrawn from saved results: %s", figure_path)
+        return
+
     set_seed(cfg["seed"])
     quant_cfg = cfg["quantization"]
     data_cfg, bench_cfg = cfg["data"], cfg["benchmark"]

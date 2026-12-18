@@ -1,0 +1,246 @@
+{
+  "experiment": "abl_architecture",
+  "run_name": "abl_architecture_seed123",
+  "seed": 123,
+  "config": {
+    "description": "Baseline recipe with the EfficientNet-B0 backbone (isolates the architecture)",
+    "arch": "efficientnet_b0",
+    "pretrained": true,
+    "freeze_backbone": true,
+    "head": {
+      "type": "linear",
+      "dropout": 0.0
+    },
+    "augment": "minimal",
+    "imbalance": "none",
+    "loss": {
+      "label_smoothing": 0.0
+    },
+    "optimizer": {
+      "name": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    "scheduler": {
+      "name": "step",
+      "step_size": 10,
+      "gamma": 0.1
+    }
+  },
+  "run_config": {
+    "max_epochs": 30,
+    "amp": true,
+    "early_stopping": {
+      "monitor": "val_f1_pos",
+      "mode": "max",
+      "patience": 6,
+      "min_delta": 0.002
+    },
+    "checkpoint_dir": "5_models/checkpoints",
+    "imbalance": "none",
+    "description": "Baseline recipe with the EfficientNet-B0 backbone (isolates the architecture)",
+    "arch": "efficientnet_b0",
+    "pretrained": true,
+    "freeze_backbone": true,
+    "head": {
+      "type": "linear",
+      "dropout": 0.0
+    },
+    "augment": "minimal",
+    "loss": {
+      "label_smoothing": 0.0
+    },
+    "optimizer": {
+      "name": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    "scheduler": {
+      "name": "step",
+      "step_size": 10,
+      "gamma": 0.1
+    }
+  },
+  "hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "parameters": {
+    "total": 4010110,
+    "trainable": 2562,
+    "frozen": 4007548
+  },
+  "dataset_sizes": {
+    "train": 13831,
+    "val": 2981,
+    "test": 2963,
+    "train_class_counts": {
+      "0": 12298,
+      "1": 1533
+    }
+  },
+  "training_summary": {
+    "run_name": "abl_architecture_seed123",
+    "epochs_run": 16,
+    "best_epoch": 10,
+    "best_value": 0.9015873015873015,
+    "monitor": "val_f1_pos",
+    "total_time_s": 559.4,
+    "checkpoint": "abl_architecture_seed123_best.pt",
+    "checkpoint_mb": 15.59,
+    "amp": true
+  },
+  "threshold": 0.44658256513026046,
+  "val_metrics_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.9792016101979202,
+    "f1_pos": 0.9015873015873015,
+    "f1_neg": 0.9883720930232558,
+    "f1_macro": 0.9449796973052786,
+    "precision_pos": 0.9435215946843853,
+    "recall_pos": 0.8632218844984803,
+    "tn": 2635,
+    "fp": 17,
+    "fn": 45,
+    "tp": 284,
+    "roc_auc": 0.989801239644794,
+    "pr_auc": 0.9560460648717617,
+    "loss": 0.0653078189692674
+  },
+  "val_metrics_at_threshold": {
+    "threshold": 0.44658256513026046,
+    "accuracy": 0.9795370680979537,
+    "f1_pos": 0.9042386185243328,
+    "f1_neg": 0.9885446009389671,
+    "f1_macro": 0.94639160973165,
+    "precision_pos": 0.935064935064935,
+    "recall_pos": 0.8753799392097265,
+    "tn": 2632,
+    "fp": 20,
+    "fn": 41,
+    "tp": 288,
+    "roc_auc": 0.989801239644794,
+    "pr_auc": 0.9560460648717617
+  },
+  "test_metrics_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.9790752615592305,
+    "f1_pos": 0.9022082018927444,
+    "f1_neg": 0.9882842025699169,
+    "f1_macro": 0.9452462022313306,
+    "precision_pos": 0.9407894736842105,
+    "recall_pos": 0.8666666666666667,
+    "tn": 2615,
+    "fp": 18,
+    "fn": 44,
+    "tp": 286,
+    "roc_auc": 0.9891303847437535,
+    "pr_auc": 0.9578362190502787,
+    "loss": 0.06419479262575362
+  },
+  "test_metrics_at_threshold": {
+    "threshold": 0.44658256513026046,
+    "accuracy": 0.9794127573405332,
+    "f1_pos": 0.9051321928460342,
+    "f1_neg": 0.9884535301911793,
+    "f1_macro": 0.9467928615186068,
+    "precision_pos": 0.9297124600638977,
+    "recall_pos": 0.8818181818181818,
+    "tn": 2611,
+    "fp": 22,
+    "fn": 39,
+    "tp": 291,
+    "roc_auc": 0.9891303847437535,
+    "pr_auc": 0.9578362190502787
+  },
+  "test_by_annotator_score": {
+    "0.6<=score<1.0": {
+      "n": 446,
+      "threshold": 0.44658256513026046,
+      "accuracy": 0.9282511210762332,
+      "f1_pos": 0.7037037037037036,
+      "f1_neg": 0.9591836734693877,
+      "f1_macro": 0.8314436885865457,
+      "precision_pos": 0.7755102040816326,
+      "recall_pos": 0.6440677966101694,
+      "tn": 376,
+      "fp": 11,
+      "fn": 21,
+      "tp": 38,
+      "roc_auc": 0.9356413962247624,
+      "pr_auc": 0.7880472740367402
+    },
+    "score<0.6": {
+      "n": 76,
+      "threshold": 0.44658256513026046,
+      "accuracy": 0.7763157894736842,
+      "f1_pos": 0.3703703703703703,
+      "f1_neg": 0.8640000000000001,
+      "f1_macro": 0.6171851851851852,
+      "precision_pos": 0.45454545454545453,
+      "recall_pos": 0.3125,
+      "tn": 54,
+      "fp": 6,
+      "fn": 11,
+      "tp": 5,
+      "roc_auc": 0.7614583333333333,
+      "pr_auc": 0.4545050537697597
+    },
+    "score=1.0": {
+      "n": 2441,
+      "threshold": 0.44658256513026046,
+      "accuracy": 0.9950839819746006,
+      "f1_pos": 0.9763779527559054,
+      "f1_neg": 0.9972565157750343,
+      "f1_macro": 0.9868172342654699,
+      "precision_pos": 0.9802371541501976,
+      "recall_pos": 0.9725490196078431,
+      "tn": 2181,
+      "fp": 5,
+      "fn": 7,
+      "tp": 248,
+      "roc_auc": 0.9992949787417255,
+      "pr_auc": 0.9958609927213213
+    }
+  },
+  "test_by_year": {
+    "2017": {
+      "n": 1603,
+      "threshold": 0.44658256513026046,
+      "accuracy": 0.9819089207735496,
+      "f1_pos": 0.9154518950437318,
+      "f1_neg": 0.9898707649318896,
+      "f1_macro": 0.9526613299878107,
+      "precision_pos": 0.9289940828402367,
+      "recall_pos": 0.9022988505747126,
+      "tn": 1417,
+      "fp": 12,
+      "fn": 17,
+      "tp": 157,
+      "roc_auc": 0.9934364518230737,
+      "pr_auc": 0.9697383251645632
+    },
+    "2018": {
+      "n": 1360,
+      "threshold": 0.44658256513026046,
+      "accuracy": 0.9764705882352941,
+      "f1_pos": 0.8933333333333334,
+      "f1_neg": 0.9867768595041323,
+      "f1_macro": 0.9400550964187329,
+      "precision_pos": 0.9305555555555556,
+      "recall_pos": 0.8589743589743589,
+      "tn": 1194,
+      "fp": 10,
+      "fn": 22,
+      "tp": 134,
+      "roc_auc": 0.9826726083993526,
+      "pr_auc": 0.9433901996854966
+    }
+  }
+}

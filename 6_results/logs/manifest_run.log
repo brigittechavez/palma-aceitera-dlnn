@@ -1,0 +1,58 @@
+14:20:13 | INFO | Catalogue: 19775 images, 11.08% positive
+14:20:13 | INFO | Computing pHash for 19775 images...
+14:20:24 | INFO |   pHash 5000/19775
+14:20:35 | INFO |   pHash 10000/19775
+14:20:48 | INFO |   pHash 15000/19775
+14:20:58 | INFO | Searching for near duplicates (Hamming <= 4)...
+14:20:59 | INFO |   block 0-2048: 275 pairs so far
+14:20:59 | INFO |   block 2048-4096: 528 pairs so far
+14:20:59 | INFO |   block 4096-6144: 762 pairs so far
+14:21:00 | INFO |   block 6144-8192: 972 pairs so far
+14:21:00 | INFO |   block 8192-10240: 1145 pairs so far
+14:21:01 | INFO |   block 10240-12288: 1283 pairs so far
+14:21:01 | INFO |   block 12288-14336: 1379 pairs so far
+14:21:02 | INFO |   block 14336-16384: 1458 pairs so far
+14:21:02 | INFO |   block 16384-18432: 1498 pairs so far
+14:21:03 | INFO |   block 18432-19775: 1501 pairs so far
+14:21:03 | INFO | Manifest written to C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\1_data\splits\split_manifest.csv
+14:21:03 | INFO | 
+           n  positives  pos_rate  mean_score
+split                                        
+test    2963        330    0.1114      0.9530
+train  13831       1533    0.1108      0.9556
+val     2981        329    0.1104      0.9535
+14:21:03 | INFO |   near_duplicate_pairs: 1501
+14:21:03 | INFO |   groups_with_more_than_one: 1477
+14:21:03 | INFO |   images_in_multi_groups: 2967
+14:21:03 | INFO |   largest_group: 11
+14:21:03 | INFO |   groups_with_conflicting_labels: 11
+14:21:03 | INFO |   groups_split_across_sets: 0
+14:24:21 | INFO | Catalogue: 19775 images, 11.08% positive
+14:24:21 | INFO | Computing pHash for 19775 images...
+14:24:30 | INFO |   pHash 5000/19775
+14:24:40 | INFO |   pHash 10000/19775
+14:24:49 | INFO |   pHash 15000/19775
+14:24:56 | INFO | Searching for near duplicates (Hamming <= 4)...
+14:24:56 | INFO |   block 0-2048: 275 pairs so far
+14:24:57 | INFO |   block 2048-4096: 528 pairs so far
+14:24:57 | INFO |   block 4096-6144: 762 pairs so far
+14:24:57 | INFO |   block 6144-8192: 972 pairs so far
+14:24:57 | INFO |   block 8192-10240: 1145 pairs so far
+14:24:58 | INFO |   block 10240-12288: 1283 pairs so far
+14:24:58 | INFO |   block 12288-14336: 1379 pairs so far
+14:24:58 | INFO |   block 14336-16384: 1458 pairs so far
+14:24:59 | INFO |   block 16384-18432: 1498 pairs so far
+14:24:59 | INFO |   block 18432-19775: 1501 pairs so far
+14:24:59 | INFO | Manifest written to C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\1_data\splits\split_manifest.csv
+14:24:59 | INFO | 
+           n  positives  pos_rate  mean_score
+split                                        
+test    2963        330    0.1114      0.9530
+train  13831       1533    0.1108      0.9556
+val     2981        329    0.1104      0.9535
+14:24:59 | INFO |   near_duplicate_pairs: 1501
+14:24:59 | INFO |   groups_with_more_than_one: 1477
+14:24:59 | INFO |   images_in_multi_groups: 2967
+14:24:59 | INFO |   largest_group: 11
+14:24:59 | INFO |   groups_with_conflicting_labels: 11
+14:24:59 | INFO |   groups_split_across_sets: 0

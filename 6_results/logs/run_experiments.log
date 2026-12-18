@@ -21,3 +21,8 @@
 16:30:45 | INFO | (11/15) baseline, seed 123
 16:42:14 | INFO | (11/15) baseline, seed 123 -> exit 0 in 689 s
 16:42:14 | INFO | (12/15) tuned, seed 123
+14:16:13 | INFO | (1/4) tuned, seed 123
+14:31:15 | INFO | (1/4) tuned, seed 123 -> exit 0 in 902 s
+14:31:15 | INFO | (2/4) abl_architecture, seed 123
+14:41:18 | INFO | (2/4) abl_architecture, seed 123 -> exit 0 in 603 s
+14:41:18 | INFO | (3/4) abl_no_class_weights, seed 123

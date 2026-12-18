@@ -1,9 +1,0 @@
-13:04:37 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0} | VNNI: True
-13:04:37 | INFO | Pre-processed for quantization: tuned_prepared.onnx
-13:04:38 | INFO | Calibration: 300 training images ({0: 267, 1: 33})
-13:04:39 | INFO | Dynamic quantization -> variant_00.onnx (4.47 MB)
-13:04:40 | INFO | Dynamic quantization -> variant_01.onnx (4.47 MB)
-13:04:40 | INFO | Dynamic quantization -> variant_02.onnx (15.62 MB)
-13:04:57 | INFO | Static quantization -> variant_03.onnx (4.60 MB)
-13:05:14 | INFO | Static quantization -> variant_04.onnx (4.98 MB)
-13:05:28 | INFO | Static quantization -> variant_05.onnx (4.98 MB)

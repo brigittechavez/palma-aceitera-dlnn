@@ -59,7 +59,7 @@ def section_environment() -> str:
         if data:
             hardware = data.get("hardware", {})
             break
-    lock = resolve("requirements-lock.txt")
+    lock = resolve("2_code/requirements-lock.txt")
     versions: dict[str, str] = {}
     if lock.exists():
         for line in lock.read_text(encoding="utf-8").splitlines():
@@ -80,7 +80,7 @@ def section_environment() -> str:
         f"| torchvision | {versions.get('torchvision', PENDING)} |\n"
         f"| onnx / onnxruntime | {versions.get('onnx', PENDING)} / {versions.get('onnxruntime', PENDING)} |\n"
         f"| fastapi | {versions.get('fastapi', PENDING)} |\n"
-        + source("6_results/logs/<experiment>_results.json", "requirements-lock.txt")
+        + source("6_results/logs/<experiment>_results.json", "2_code/requirements-lock.txt")
         + "\n> ONNX and quantization benchmarks run on CPU with a fixed intra-op thread count, so that\n"
         "> differences between engines are attributable to the engine alone.\n"
     )

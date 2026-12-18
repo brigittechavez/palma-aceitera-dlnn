@@ -13,6 +13,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from PIL import Image
 
@@ -200,9 +201,10 @@ def build_catalog(raw_root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
 def verify_zone_hypothesis(catalog: pd.DataFrame, raw_root: Path, n: int = 400, seed: int = 0) -> dict[str, Any]:
     """Test empirically whether the zone number identifies the same location in 2017 and 2018.
 
-    Compares the pHash distance of same-zone pairs (2017 vs 2018) with that of pairs
-    from different zones. If the hypothesis held, same-zone pairs would be clearly
-    more similar.
+    Compares same-zone pairs (2017 vs 2018) with pairs drawn from different zones, under
+    two independent measures: perceptual-hash distance, which is robust to brightness and
+    contrast changes, and the Pearson correlation of the raw greyscale pixels, which is
+    not. If the hypothesis held, same-zone pairs would be clearly more similar under both.
 
     Args:
         catalog: output of :func:`build_catalog`.
@@ -225,9 +227,23 @@ def verify_zone_hypothesis(catalog: pd.DataFrame, raw_root: Path, n: int = 400, 
         with Image.open(raw_root / rel) as im:
             return imagehash.phash(im.convert("RGB"))
 
+    def pixels(rel: str) -> np.ndarray:
+        """Flattened greyscale pixels, as a float vector."""
+        with Image.open(raw_root / rel) as im:
+            return np.asarray(im.convert("L"), dtype=np.float64).ravel()
+
+    def correlation(a: str, b: str) -> float:
+        """Pearson correlation between two tiles, 0.0 when one of them is flat."""
+        x, y = pixels(a), pixels(b)
+        if x.std() == 0 or y.std() == 0:
+            return 0.0
+        return float(np.corrcoef(x, y)[0, 1])
+
     same = [phash(a) - phash(b) for a, b in zip(both["2017"], both["2018"])]
     shuffled = both["2018"].sample(frac=1.0, random_state=seed + 1).tolist()
     diff = [phash(a) - phash(b) for a, b in zip(both["2017"], shuffled)]
+    same_corr = [correlation(a, b) for a, b in zip(both["2017"], both["2018"])]
+    diff_corr = [correlation(a, b) for a, b in zip(both["2017"], shuffled)]
     out = {
         "pairs_compared": len(same),
         "same_zone_mean_hamming": round(float(pd.Series(same).mean()), 2),
@@ -235,6 +251,8 @@ def verify_zone_hypothesis(catalog: pd.DataFrame, raw_root: Path, n: int = 400, 
         "different_zone_mean_hamming": round(float(pd.Series(diff).mean()), 2),
         "same_zone_le_10_rate": round(float((pd.Series(same) <= 10).mean()), 4),
         "different_zone_le_10_rate": round(float((pd.Series(diff) <= 10).mean()), 4),
+        "same_zone_mean_pixel_corr": round(float(pd.Series(same_corr).mean()), 4),
+        "different_zone_mean_pixel_corr": round(float(pd.Series(diff_corr).mean()), 4),
     }
     out["hypothesis_supported"] = bool(out["same_zone_mean_hamming"] < out["different_zone_mean_hamming"] - 3)
     return out

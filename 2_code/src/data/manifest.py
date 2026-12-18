@@ -12,6 +12,7 @@ Two design decisions, both verified empirically (see
 """
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 from typing import Any
 
@@ -132,11 +133,20 @@ def grouped_stratified_split(
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build the deterministic, leakage-free train/val/test split. "
+                    "Rewrites 1_data/splits/split_manifest.csv; the split is a pure "
+                    "function of the catalogue and the configured seed, so re-running "
+                    "it reproduces the same file.")
+    parser.add_argument("--max-hamming", type=int, default=None,
+                        help="near-duplicate threshold in bits (overrides the config)")
+    args = parser.parse_args()
+
     logger = get_logger(__name__, log_file="6_results/logs/manifest_run.log")
     cfg = load_config()
     seed = cfg["seed"]
     raw_root = resolve(cfg["data"]["raw_root"])
-    max_hamming = cfg["data"]["leakage"]["max_hamming"]
+    max_hamming = args.max_hamming or cfg["data"]["leakage"]["max_hamming"]
 
     catalog = pd.read_csv(resolve("1_data/splits/catalog.csv"), dtype={"zone": str, "year": str})
     logger.info("Catalogue: %d images, %.2f%% positive", len(catalog), 100 * catalog.label.mean())

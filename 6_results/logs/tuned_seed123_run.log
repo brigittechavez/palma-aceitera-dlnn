@@ -3,3 +3,11 @@
 16:42:20 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
 16:42:20 | INFO | Class weights: [0.5623, 4.5111]
 16:42:20 | INFO | Model efficientnet_b0 | parameters: {'total': 4335998, 'trainable': 4335998, 'frozen': 0}
+14:16:21 | INFO | Run: tuned_seed123 (seed 123) -- Fully fine-tuned EfficientNet-B0, MLP head, domain-specific augmentation
+14:16:21 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+14:16:21 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+14:16:22 | INFO | Class weights: [0.5623, 4.5111]
+14:16:22 | INFO | Model efficientnet_b0 | parameters: {'total': 4335998, 'trainable': 4335998, 'frozen': 0}
+14:30:41 | INFO | Threshold selected on validation: 0.8261 (F1 pos 0.9524 vs 0.9475 at 0.5)
+14:31:09 | INFO | TEST at threshold 0.826 -> acc 0.9885 | F1 pos 0.9479 | F1 macro 0.9707 | PR-AUC 0.9854
+14:31:09 | INFO | Results saved; test predictions written to tuned_seed123_test_predictions.csv

@@ -3,10 +3,11 @@
 seed: 42
 
 paths:
-  # Root for checkpoints, ONNX models, logs and benchmark outputs. Relative paths are
-  # resolved against the repository root. The environment variable OILPALM_ARTIFACTS
-  # overrides it (used on Colab to persist artifacts on Google Drive between sessions).
-  artifacts: artifacts
+  # Generated output lives in the numbered sections 5_models/ (weights, ONNX, quantized
+  # models) and 6_results/ (logs, metrics, stress tests, figures). Relative paths are
+  # resolved against the repository root by src.utils.common.resolve; setting the
+  # environment variable OILPALM_ARTIFACTS redirects both sections together, which is
+  # how Colab persists trained weights on Google Drive between sessions.
   figures: 6_results/figures
 
 data:

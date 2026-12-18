@@ -1,0 +1,4 @@
+14:41:22 | INFO | Run: abl_no_class_weights_seed123 (seed 123) -- Tuned recipe without class weights (isolates the imbalance treatment)
+14:41:22 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+14:41:23 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+14:41:23 | INFO | Model efficientnet_b0 | parameters: {'total': 4335998, 'trainable': 4335998, 'frozen': 0}

@@ -59,6 +59,24 @@ El servicio se levanta desde la raíz del repositorio:
 python 4_api/run_api.py
 ```
 
+### Construcción de los entregables
+
+Estos scripts leen los artefactos que el pipeline ya produjo; ninguno entrena nada y
+todos terminan en segundos.
+
+```bash
+cd 2_code
+python -m scripts.build_results          # 7_report/results.md, con la fuente de cada valor
+python -m scripts.make_report_notebook   # 3_notebooks/results_report.ipynb
+python -m scripts.make_slides            # 6_results/results_report.slides.html
+python -m scripts.make_submission        # 7_report/latex.zip y el paquete de artefactos
+```
+
+`results_report.ipynb` reconstruye todas las tablas y figuras del informe a partir de los
+archivos de `5_models/` y `6_results/`, y `make_slides` convierte ese mismo notebook en una
+presentación reveal.js autocontenida, de modo que las diapositivas no pueden desviarse de
+las mediciones.
+
 ## Datos y partición
 
 22 191 archivos de imagen corresponden a 21 778 teselas etiquetadas; al quitar

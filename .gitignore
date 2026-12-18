@@ -29,7 +29,6 @@ __pycache__/
 !5_models/onnx/oilpalm_tuned.onnx
 !5_models/quant/tuned_int8_dynamic.onnx
 !5_models/quant/tuned_int8_static.onnx
-!5_models/quant/tuned_int8_mixed.onnx
 
 # Scratch logs
 6_results/logs/_*

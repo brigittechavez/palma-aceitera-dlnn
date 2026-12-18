@@ -2,20 +2,26 @@
 %  Assignment VI - Deep Learning and Neural Networks
 %  UNMSM - FISI - Posgrado - Master's Program in Artificial Intelligence
 %
-%  Compila tal cual en Overleaf (pdfLaTeX). Las figuras van en ./figures/
-%  El escudo institucional esta en ./figures/escudo_unmsm.png
+%  Compiles as-is in Overleaf (pdfLaTeX). Figures live in ./figures/
+%  The institutional crest is ./figures/escudo_unmsm.png
 % =====================================================================
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
-% Una sola familia tipografica en todo el documento (texto, matematicas y tablas),
-% para que no convivan dos fuentes distintas en la misma pagina.
+% amsmath and amssymb must be loaded BEFORE newtxmath: loading them afterwards makes
+% both packages define \Bbbk and the build stops with "command already defined".
+\usepackage{amsmath,amssymb}
+% A single type family for the whole document (text, mathematics and tables), so that
+% two different fonts never share a page.
 \usepackage{newtxtext,newtxmath}
 \usepackage{microtype}
-\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{array}   % >{...} column modifiers, used by the wider tables
+% Long file paths set in \texttt cannot break by default and run into the margin.
+\usepackage[htt]{hyphenat}
+\emergencystretch=2em
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{fancyhdr}
@@ -34,7 +40,7 @@
 
 \usepackage{sectsty}
 \sectionfont{\color{unmsmred}}
-\renewcommand{\arraystretch}{1.15}  % tablas menos apretadas
+\renewcommand{\arraystretch}{1.15}  % slightly looser table rows
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -100,6 +106,7 @@ Elvis Candia Ochoa\\
 
 % ==================== EXPERIMENTAL SETUP ====================
 \section*{Application Case and Experimental Setup}
+\label{sec:setup}
 \addcontentsline{toc}{section}{Application Case and Experimental Setup}
 
 \textbf{Problem.} Binary tile-level detection of oil palm plantations in satellite
@@ -155,7 +162,7 @@ that answers it and to the artefact that backs it.
 
 \begin{table}[htbp]\centering
 \small
-\begin{tabular}{p{6.1cm}p{3.5cm}p{5.2cm}}
+\begin{tabular}{p{5.9cm}p{1.9cm}p{5.9cm}}
 \toprule
 \textbf{Required item} & \textbf{Section} & \textbf{Evidence in the repository} \\
 \midrule
@@ -177,10 +184,12 @@ Asynchronous FastAPI service, \texttt{/health} and \texttt{/predict}
   & \ref{sec:D} & \texttt{2\_code/src/api/}, \texttt{4\_api/README.md} \\
 Stress test with 20 concurrent clients (Table~\ref{tab:D})
   & \ref{sec:D} & \texttt{stress\_results.json}, \texttt{api\_run.log} \\
+Live walkthrough and the three defence questions
+  & \ref{sec:E} & \texttt{2\_code/scripts/demo\_predict.py} \\
 Quantization: dynamic and static INT8 (Tables~\ref{tab:T2A}, \ref{tab:T2B})
   & \ref{sec:T2A}, \ref{sec:T2B} & \texttt{quantization\_results.json} \\
 Predictions registered before execution
-  & throughout & \texttt{7\_report/predictions.md} (31 entries) \\
+  & throughout & \texttt{7\_report/predictions.md} (32 entries) \\
 \bottomrule
 \end{tabular}
 \caption{Map from the assignment requirements to this report and to the files that support them.}
@@ -219,7 +228,7 @@ the metrics. It was tested rather than assumed, with two independent measurement
 \textbf{Measurement} & \textbf{Same-number pairs} & \textbf{Random pairs} \\
 \midrule
 Mean pHash distance (of 64 bits) & 31.45 & 31.66 \\
-Mean pixel correlation & $-0.000$ & 0.004 \\
+Mean pixel correlation & 0.0004 & $-0.0106$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -231,7 +240,7 @@ The duplicate search, however, did find real leakage:
 
 \begin{table}[htbp]\centering
 \caption{Duplicates and near-duplicates found in the dataset.}
-\begin{tabular}{lp{9.5cm}}
+\begin{tabular}{p{5.0cm}p{9.5cm}}
 \toprule
 \textbf{Type} & \textbf{Finding} \\
 \midrule
@@ -251,7 +260,7 @@ evidence of label noise, consistent with 16.78\% of labels having \texttt{score}
 \subsubsection{Resulting dataset and split}
 
 \begin{table}[htbp]\centering
-\caption{Grouped stratified split with fixed seed, written to \texttt{1_data/splits/split\_manifest.csv}.}
+\caption{Grouped stratified split with fixed seed, written to \texttt{1\_data/splits/split\_manifest.csv}.}
 \begin{tabular}{lccc}
 \toprule
 \textbf{Split} & \textbf{Images} & \textbf{Positives} & \textbf{Positive rate} \\
@@ -265,7 +274,8 @@ test  & \num{2963}  & \num{330}  & 11.14\% \\
 \end{tabular}
 \end{table}
 
-From \num{22191} files and \num{21778} labels, removing \num{1978} exact duplicates leaves
+Of the \num{22191} image files, \num{21753} match one of the \num{21778} label rows and
+\num{438} match none; removing the \num{1978} exact duplicates from those leaves
 \num{19775} unique labelled images. Figure~\ref{fig:ejemplos} shows representative tiles of
 each class and Figure~\ref{fig:dist} the resulting distributions.
 
@@ -327,10 +337,11 @@ Figure~\ref{fig:aug} shows the same tile under eight realisations of the trainin
 \end{tabular}
 \end{table}
 
-Eight workers give slightly more throughput, but three DataLoaders with eight persistent
-workers each exhausted the machine's RAM (an \texttt{OpenBLAS: Memory allocation failed} with
-the GPU idle at 0\%). Validation and test loaders therefore use fewer workers and no
-persistence.
+Eight workers give slightly more throughput in isolation, but the training script holds
+three loaders at once, and eight persistent workers on each exhausted the memory of this
+machine before the GPU was ever saturated. Validation and test loaders therefore use two
+workers and no persistence, which is why \texttt{num\_workers}=4 was chosen for training
+rather than the nominally faster 8.
 
 \subsubsection{Baseline versus tuned model}
 
@@ -369,12 +380,18 @@ predicted the tuned model would reach 0.80--0.90.
 \begin{table}[htbp]\centering
 \caption{Training results. The threshold is chosen on validation and applied unchanged to test. This is the pipeline-metric table required in part A of the brief.}
 \label{tab:A}
-\begin{tabular}{lcc}
+\small
+\begin{tabular}{p{6.0cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.4cm}}
 \toprule
 \textbf{Metric} & \textbf{Baseline Model} & \textbf{Tuned Model} \\
 \midrule
+Dataset size (train / val / test) & \multicolumn{2}{l}{\num{13831} / \num{2981} / \num{2963}} \\
 Architecture & ResNet-18 (frozen) & EfficientNet-B0 \\
 Trainable parameters & \num{1026} & \num{4335998} \\
+Augmentation strategy & Resize + horizontal flip & RandomD4, RandomResizedCrop,
+SyntheticHaze, ColorJitter, RandomErasing \\
+Regularisation strategy & None & Label smoothing 0.05, dropout 0.3,
+weight decay $10^{-2}$, class weights \\
 Epochs run (best epoch) & 11 (5) & 10 (4) \\
 Training time (s) & 565 & 629 \\
 Checkpoint file size (MB) & 42.72 & \textbf{16.83} \\
@@ -419,7 +436,7 @@ directly (Table~\ref{tab:abl}). Each was trained under two seeds, which turned o
 essential: without the second seed two of the three conclusions would have been artefacts.
 
 \paragraph{A note on when these runs were added.} Unlike every other experiment in this
-report, the ablations were not pre-registered in \texttt{7_report/predictions.md}: they were added
+report, the ablations were not pre-registered in \texttt{7\_report/predictions.md}: they were added
 after the main comparison, when reviewing the report showed that it was attributing the gain to
 a cause it had not isolated. The expectation at that point --- that the architecture carried
 most of the gain, since EfficientNet-B0 is the stronger backbone on ImageNet --- is stated here
@@ -432,7 +449,7 @@ it should be weighed accordingly.
 \toprule
 \textbf{Run} & \textbf{Single change} & \textbf{Seed 42} & \textbf{Seed 7} & \textbf{Effect isolated (pp)} \\
 \midrule
-Baseline & ResNet-18 frozen, minimal recipe & 0.9195 & 0.9187 & reference \\
+Baseline & ResNet-18 frozen, minimal recipe & 0.9195 & 0.9188 & reference \\
 \texttt{abl\_architecture} & baseline recipe, EfficientNet-B0 & 0.8960 & 0.9023 & architecture: $-2.35$ / $-1.64$ \\
 \texttt{abl\_no\_class\_weights} & tuned without class weights & 0.9444 & 0.9472 & class weights: $-0.68$ / $+0.34$ \\
 \texttt{abl\_minimal\_aug} & tuned with minimal augmentation & 0.9496 & 0.9451 & augmentations: $-1.20$ / $+0.55$ \\
@@ -564,6 +581,7 @@ the last convolutional block. For EfficientNet-B0 with $256\times256$ input, tha
 has 1280 channels at $8\times8$ spatial resolution.
 
 \begin{equation}
+\label{eq:alpha}
 \alpha_k^c = \frac{1}{Z}\sum_i \sum_j \frac{\partial y^c}{\partial A^k_{ij}},
 \qquad
 L^c = \mathrm{ReLU}\!\left(\sum_k \alpha_k^c A^k\right)
@@ -669,13 +687,13 @@ dataset labels the tile as ``no palm'' --- supporting the mislabelling hypothesi
 Grad-CAM map highlights the river at the top, not that plantation. Since the map is
 computed on the logit, softmax saturation does not explain it; the map is legitimate. This may
 be a spurious shortcut, or it may be that an $8\times8$ map cannot resolve that
-detail. One image does not settle it; an independent visual review of 54 stratified tiles by a
-remote-sensing specialist is in progress.
+detail. One image does not settle it; a blind review package of 54 stratified tiles,
+sampled across outcomes, has been prepared for independent visual inspection.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{figures/gradcam_cases_tuned.png}
-\caption{Grad-CAM for the four required cases: two high-confidence true positives, two
-failures and two low-confidence cases.}
+\caption{Grad-CAM for the cases the brief requires: two high-confidence true positives
+(top) and four failures --- two false negatives and two false positives --- below them.}
 \label{fig:gradcam}
 \end{figure}
 
@@ -756,7 +774,7 @@ returning predicted class, confidence scores and a base64-encoded Grad-CAM overl
 Uvicorn runs a single event loop. Running inference inside a coroutine would block it, because
 CPU-bound code never yields control. \texttt{asyncio.to\_thread} delegates it to a thread (ONNX
 Runtime and PyTorch release the GIL during computation), and an \texttt{asyncio.Semaphore}
-limits how many inferences compete for the cores (4, one per ORT thread). Without it, 20
+limits how many inferences compete for the cores (4 slots over 2 intra-op threads). Without it, 20
 requests would spawn 20 threads fighting for the same cores: total work does not drop, but
 \emph{every} latency worsens.
 
@@ -766,18 +784,19 @@ below 50 ms under load; and the blocking endpoint 10--100$\times$ worse.
 
 \begin{table}[htbp]\centering
 \caption{Concurrency benchmark required in part D of the brief: 20 concurrent clients, 10 requests each,
-\texttt{/health} probed every 100 ms \emph{during} the load.}
+\texttt{/health} probed every 100 ms \emph{during} the load. The p95 values are
+328, 3826, 332 and 444 ms in the same order.}
 \label{tab:D}
 \small
-\begin{tabular}{lcccccc}
+\begin{tabular}{lccccccc}
 \toprule
-\textbf{Scenario} & \textbf{Err.} & \textbf{Mean} & \textbf{p95} & \textbf{p99} & \textbf{RPS} & \textbf{/health p99} \\
- & \textbf{(\%)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & & \textbf{(ms)} \\
+\textbf{Scenario} & \textbf{Clients} & \textbf{Successful} & \textbf{Err.} & \textbf{Mean} & \textbf{p99} & \textbf{RPS} & \textbf{/health p99} \\
+ & & \textbf{/ sent} & \textbf{(\%)} & \textbf{(ms)} & \textbf{(ms)} & & \textbf{(ms)} \\
 \midrule
-1 client, with Grad-CAM        & 0.0 & 254  & 328  & 376  & 3.00  & 8.62 \\
-20 clients, with Grad-CAM      & \textbf{0.0} & 3578 & 3826 & 3862 & 5.22  & \textbf{12.31} \\
-20 clients, without Grad-CAM   & \textbf{0.0} & 204  & 332  & 709  & \textbf{64.06} & 63.23 \\
-20 clients, \textbf{blocking} endpoint & 0.0 & 334  & 444  & 491  & 46.15 & \textbf{293.66} \\
+1 client, with Grad-CAM        & 1  & 10/10   & 0.0 & 254  & 376  & 3.00  & 8.62 \\
+20 clients, with Grad-CAM      & 20 & 200/200 & \textbf{0.0} & 3578 & 3862 & 5.22  & \textbf{12.31} \\
+20 clients, without Grad-CAM   & 20 & 200/200 & \textbf{0.0} & 204  & 709  & \textbf{64.06} & 63.23 \\
+20 clients, \textbf{blocking} endpoint & 20 & 200/200 & 0.0 & 334  & 491  & 46.15 & \textbf{293.66} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -801,6 +820,7 @@ would request it only for the detections an analyst is going to review. Generati
 will look at costs 97\% of the response time.
 
 \subsubsection{The event-loop experiment}
+\label{sec:eventloop}
 
 To prove the asynchronous handling does something measurable --- and not merely that the code
 \emph{looks} right --- a deliberately wrong version, \texttt{/predict\_blocking}, runs inference
@@ -842,6 +862,126 @@ semaphore, which spreads individual latencies. It is the classic trade-off: seri
 any other request --- including a health check an orchestrator may use to decide whether to
 restart the process.
 
+
+\subsection{Capstone defense: walkthrough and technical questions}
+\label{sec:E}
+
+\subsubsection{Live system walkthrough}
+
+The demonstration runs the pipeline end to end on the machine described in
+Section~\ref{sec:setup}, in the order below. Each step is a single command and is paired with
+the claim it is meant to settle, so that a reviewer can interrupt at any point and ask for the
+artefact behind it.
+
+\begin{table}[htbp]\centering
+\small
+\caption{Demonstration script. Commands are run from \texttt{2\_code/}.}
+\begin{tabular}{p{0.9cm}p{6.3cm}p{7.0cm}}
+\toprule
+\textbf{Step} & \textbf{Command} & \textbf{What it is meant to show} \\
+\midrule
+1 & \texttt{python -m src.data.manifest} &
+The split is rebuilt from scratch and reproduces \texttt{split\_manifest.csv} byte for byte;
+the assertion \texttt{groups\_split\_across\_sets == 0} runs in front of the panel. \\
+2 & \texttt{python -m scripts.export\_onnx} &
+\texttt{model.eval()} and \texttt{torch.no\_grad()} precede the export; the parity report is
+written to \texttt{verify\_tuned.json} and printed. \\
+3 & \texttt{python -m scripts.gradcam\_analysis} &
+Grad-CAM is computed live on the final convolutional block, including the cross-check of the
+hook implementation against an independent functional one. \\
+4 & \texttt{python 4\_api/run\_api.py} &
+The service starts and \texttt{/health} reports the loaded model, its parity figures and the
+number of free inference slots. \\
+5 & \texttt{python -m scripts.demo\_predict -{}-image <file>} &
+Classification of an image supplied by the panel, with the Grad-CAM overlay returned in the
+same response. The service accepts any RGB image; tiles outside the training distribution are
+a legitimate thing for the panel to try, and the annotator-confidence analysis of
+Section~\ref{sec:score} is the honest answer about what to expect. \\
+6 & \texttt{python -m scripts.stress\_test} &
+Twenty concurrent clients against the running service, reproducing Table~\ref{tab:D}. \\
+7 & \texttt{python -m pytest tests/} &
+The 37 checks of Section~\ref{sec:verification} run in under ten seconds. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A single \texttt{/predict} call returns the three items the brief asks for --- predicted class,
+confidence scores and the Grad-CAM overlay --- in one JSON document. The overlay is a PNG
+encoded in base64, abbreviated here:
+
+\begin{lstlisting}[language=,caption={Actual /predict response (base64 payload abbreviated).}]
+{
+  "predicted_class": "no_oil_palm",
+  "predicted_index": 0,
+  "confidence": 0.7817810773849487,
+  "probabilities": {"no_oil_palm": 0.78178108, "oil_palm": 0.21821897},
+  "logits": [0.7899984121322632, -0.4860774874687195],
+  "threshold": 0.7476571142284552,
+  "low_confidence": false,
+  "gradcam_png_base64": "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADT...",
+  "timing_ms": {"inference": 51.38, "gradcam": 988.14, "total": 1108.64},
+  "filename": "img_00000.jpg"
+}
+\end{lstlisting}
+
+The response carries the decision threshold and a \texttt{low\_confidence} flag rather than a
+bare label, because a probability of 0.78 against a threshold of 0.7477 is a different
+statement from a probability of 0.999, and the consumer of the service should be able to tell
+the two apart.
+
+\subsubsection{Technical questions}
+
+\paragraph{Why \texttt{model.eval()} and \texttt{torch.no\_grad()} matter before exporting.}
+The two guard against different failures. \texttt{model.eval()} switches the normalisation and
+dropout layers out of training behaviour: in training mode BatchNorm normalises with the
+statistics of the current batch, so exporting in that state would bake a batch-dependent
+computation into the graph and make one image's prediction depend on which other images
+happened to share its batch; dropout would additionally keep zeroing activations at random, so
+the exported model would not even be deterministic. \texttt{torch.no\_grad()} addresses cost
+rather than correctness: the tracing pass runs a real forward pass, and without it the
+autograd graph is built and retained for activations nobody will ever differentiate. The
+parity figures of Table~\ref{tab:B} are the evidence that the export was clean --- a maximum
+absolute difference of $1.681 \times 10^{-5}$ is float32 arithmetic noise, which is what
+remains once these two sources of discrepancy are removed. Had BatchNorm been exported in
+training mode, the disagreement would have been visible in the first decimal places, not the
+fifth.
+
+\paragraph{How Grad-CAM computes $\alpha_k^c$ from feature-map gradients.}
+The weight $\alpha_k^c$ in Equation~\eqref{eq:alpha} is the spatial average of the gradient of
+the class score with respect to feature map $k$: backpropagation from a single scalar, $y^c$,
+gives one gradient value per spatial position of each of the 1280 channels, and averaging over
+the $8 \times 8$ grid collapses that map into one number per channel. That number answers
+``how much would $y^c$ change if this whole channel were uniformly more active'', which is
+why it works as an importance weight. The channels are then combined by weighting each feature
+map by its own $\alpha_k^c$ and summing, and ReLU keeps only the evidence that pushes the
+score \emph{up} --- without it, regions arguing for the other class would appear as hot as the
+ones arguing for this one. Two implementation choices matter and are both deliberate here:
+the gradient is taken on the \emph{logit}, not on the softmax probability, because softmax
+saturates and a confident prediction would return gradients near zero for every channel; and
+the final convolutional block is the layer of choice because it is the last point at which
+spatial position still exists --- after global pooling there is nothing left to localise.
+The resulting map is $8 \times 8$ and is upsampled to $256 \times 256$ for display, which is
+why the overlays are smooth: that smoothness is the resolution of the evidence, not a
+property of the terrain, and Section~\ref{sec:C} treats it accordingly.
+
+\paragraph{How asynchronous handling keeps the event loop free.}
+A FastAPI handler declared \texttt{async def} runs \emph{on} the event loop, which is a single
+thread. Any CPU-bound call made directly inside it --- an ONNX Runtime inference of roughly
+19\,ms, or a Grad-CAM overlay of roughly 723\,ms --- holds that thread for its whole duration,
+and during that time no other request can even begin to be parsed. The service therefore never
+calls the model from the coroutine: it hands the work to a worker thread with
+\texttt{asyncio.to\_thread} and awaits the result, so the loop is free to accept and dispatch
+other requests while the inference proceeds. An \texttt{asyncio.Semaphore} caps how many of
+those threads run at once, because the bound here is the number of cores, not the number of
+clients: without it, twenty concurrent requests would start twenty threads that merely
+contend for the same cores. This is also the reason ONNX Runtime is configured with a modest
+intra-op thread count --- two engines each trying to use every core would fight each other.
+Section~\ref{sec:eventloop} reports the controlled experiment that puts a number on this:
+against a deliberately wrong endpoint that does run inference inside the coroutine, the median
+latency of a trivial \texttt{/health} call rises from 35.16\,ms to 244.24\,ms, and throughput
+falls by 28\%. The claim is therefore not that the code looks correct, but that removing the
+offload is measurable from outside the process.
+
 % ==================== TASK 2 ====================
 \section{Task 2. Post-training quantization and model compression}
 
@@ -868,7 +1008,8 @@ Calibration samples & N/A & N/A & \textbf{300} (train, stratified) \\
 Quantized layer types & None & \texttt{ConvInteger}, \texttt{MatMulInteger}, \texttt{DynamicQuantizeLinear} & \texttt{QuantizeLinear}, \texttt{DequantizeLinear} (QDQ) \\
 Total graph nodes & 242 & \textbf{738} & 894 \\
 Convolutions & 81 \texttt{Conv} & 81 \texttt{ConvInteger} & 81 \texttt{Conv} + QDQ \\
-Nodes added by quantization & --- & 166 & 652 \\
+Net change in graph nodes & --- & $+496$ & $+652$ \\
+Quantization-related nodes & --- & 166 & 652 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -889,14 +1030,21 @@ depends on no threshold at all: it falls from 0.9811 to 0.9199.
 
 \subsubsection*{A second methodological correction: how latency is measured}
 
-An early latency benchmark gave static INT8 roughly twice as fast as FP32. Repeating it with
-the same model and the same script reversed the verdict: INT8 came out \emph{slower}. Two runs
-of the same benchmark on the same files, with opposite conclusions.
+The first measurement ran the engines one after another, 60 runs each
+(\texttt{quantize\_basic\_run.log}). The design has a flaw that only became visible once the
+dispersion was examined: any drift during the measurement --- CPU turbo decaying with heat,
+another process starting, cache state --- lands \emph{entirely on whichever engine had its
+turn}. On this machine that drift is not small. Repeated measurements of the same model vary
+with a coefficient of variation near 27\% (Table~\ref{tab:T2B}), so a sequential pass can
+separate two engines by less than the noise it carries and still report the difference as if
+it were a property of the model.
 
-The fault was in the design. The original benchmark ran the engines one after another,
-60 runs each. Any drift during measurement --- CPU turbo decaying with heat, another process
-starting, cache state --- therefore lands \emph{entirely on whichever engine had its turn}. It
-was not measuring the model; it was measuring the minute.
+The sequential and interleaved designs happen to agree on static INT8 --- 1.32$\times$ against
+1.31$\times$ --- which is reassuring but not something the sequential run could have
+established on its own. They disagree substantially elsewhere: dynamic INT8 measured
+\SI{210.4}{\milli\second} sequentially against \SI{296.0}{\milli\second} interleaved, and the
+FP32 baseline itself moved from \SI{10.6}{\milli\second} to \SI{16.5}{\milli\second}. The
+second figure is the one reported, because it is the one whose error bars are known.
 
 The fix (\texttt{scripts/benchmark\_engines.py}) measures interleaved: each repetition
 cycles through all three engines in turn, so drift affects all three equally, and the dispersion
@@ -949,7 +1097,10 @@ combine them.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{figures/quantization_pareto.png}
-\caption{Pareto frontier of post-training quantization: size versus accuracy, latency versus $F_1$.}
+\caption{Pareto frontier of post-training quantization. Each model is plotted twice in each
+panel: test accuracy (filled circle) and positive-class $F_1$ (open diamond), joined by a
+line whose length is the disagreement between the two. For static INT8 that line is 11
+points long, which is the whole argument of this section.}
 \end{figure}
 
 \subsection{Analysis}
@@ -1076,6 +1227,103 @@ be to accept those 7.7 points but to try to recover them: calibrating with more 
 quantization-aware training.
 
 % ==================== VERIFICATION ====================
+\section{Code summary}
+\label{sec:code}
+
+The repository is organised so that every stage is a module with one responsibility, and every
+script is a thin entry point over those modules. Configuration lives in a single YAML file:
+no hyperparameter, path or threshold is written in the source.
+
+\begin{table}[htbp]\centering
+\small
+\caption{Where each part of the pipeline lives.}
+\begin{tabular}{p{4.6cm}p{10.0cm}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} \\
+\midrule
+\texttt{src/data/inspect.py} & Reads the raw dataset, deduces the acquisition year by MD5
+matching, finds exact duplicates and tests the leakage hypotheses. \\
+\texttt{src/data/manifest.py} & Perceptual hashing, union-find grouping of near-duplicates
+and the grouped stratified split, with the no-leakage assertion. \\
+\texttt{src/data/dataset.py} & The \texttt{Dataset} subclass and the \texttt{DataLoader}
+factory. \\
+\texttt{src/data/transforms.py} & The augmentations written for this problem,
+\texttt{RandomD4} and \texttt{SyntheticHaze}, alongside the standard ones. \\
+\texttt{src/models/} & Backbone and head construction from the configuration. \\
+\texttt{src/train/trainer.py} & The training loop: AMP, scheduler, early stopping and
+resumable checkpointing. \\
+\texttt{src/train/metrics.py} & Every metric, reimplemented in NumPy and unit-tested. \\
+\texttt{src/export/onnx\_export.py} & Export with \texttt{dynamic\_axes}, parity check and
+the latency benchmark. \\
+\texttt{src/gradcam/gradcam.py} & Grad-CAM from hooks, with an independent functional
+implementation used only to cross-check it. \\
+\texttt{src/api/} & The asynchronous service and the inference session it wraps. \\
+\texttt{src/quantization/ptq.py} & Dynamic and static post-training quantization. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The five fragments below are the places where the assignment's requirements become code.
+
+\begin{lstlisting}[caption={Custom \texttt{Dataset}: decoding returns a uint8 tensor, so the augmentations run on tensors rather than PIL images (\texttt{src/data/dataset.py}).}]
+def __getitem__(self, index: int) -> tuple[torch.Tensor, int]:
+    path = self.raw_root / self.paths[index]
+    try:
+        image = decode_image(str(path), mode="RGB")
+    except Exception:          # fallback for uncommon JPEG variants
+        image = torch.from_numpy(
+            np.asarray(Image.open(path).convert("RGB"))).permute(2, 0, 1)
+    if self.transform is not None:
+        image = self.transform(image)
+    return image, int(self.labels[index])
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Mixed-precision training step. \texttt{GradScaler} is what makes AMP safe: without it small FP16 gradients underflow to zero (\texttt{src/train/trainer.py}).}]
+self.optimizer.zero_grad(set_to_none=True)
+with torch.amp.autocast(self.device.type, enabled=self.amp):
+    logits = self.model(images)
+    loss = self.criterion(logits, targets)
+# GradScaler multiplies the loss before backward so that small FP16 gradients
+# do not underflow, and unscales them before the optimiser step.
+self.scaler.scale(loss).backward()
+self.scaler.step(self.optimizer)
+self.scaler.update()
+\end{lstlisting}
+
+\begin{lstlisting}[caption={ONNX export. The two guards of Section~\ref{sec:E} are visible on the lines that precede the call (\texttt{src/export/onnx\_export.py}).}]
+model.eval()        # required: puts BatchNorm and Dropout in inference mode
+dummy = torch.randn(1, 3, image_size, image_size, device=device)
+with torch.no_grad():   # no autograd graph is needed to trace inference
+    torch.onnx.export(
+        model, dummy, str(path),
+        input_names=[input_name], output_names=[output_name],
+        dynamic_axes={input_name: {0: "batch"}, output_name: {0: "batch"}},
+        opset_version=opset, do_constant_folding=True, dynamo=False,
+    )
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Grad-CAM hooks. The gradient hook is attached to the output \emph{tensor}, not to the module, so that exactly $\partial y^c / \partial A^k$ is captured (\texttt{src/gradcam/gradcam.py}).}]
+self._handles = [target_layer.register_forward_hook(self._save_activation)]
+
+def _save_activation(self, module, inputs, output: torch.Tensor) -> None:
+    self.activations = output.detach()
+    if output.requires_grad:
+        output.register_hook(self._save_gradient)
+
+def _save_gradient(self, grad: torch.Tensor) -> None:
+    self.gradients = grad.detach()
+\end{lstlisting}
+
+\begin{lstlisting}[caption={The asynchronous handler. Neither the inference nor the overlay runs on the event loop (\texttt{src/api/main.py}).}]
+# CPU-bound work leaves the event loop; the semaphore bounds how many run at once.
+async with STATE["semaphore"]:
+    result = await asyncio.to_thread(predict_array, bundle, tensor)
+    if gradcam:
+        result["gradcam_png_base64"] = await asyncio.to_thread(
+            compute_overlay, bundle, tensor, image, result["predicted_index"]
+        )
+\end{lstlisting}
+
 \section{Verification}
 \label{sec:verification}
 
@@ -1130,7 +1378,8 @@ prioritising what an analyst reviews --- that is sufficient, provided it is repo
 difficulty band rather than as a single figure.
 
 \textbf{On the method.} Predictions were registered \emph{before} each measurement and compared
-afterwards. Of 31 registered predictions, several proved false, and those taught the most: that
+afterwards. Of the 31 predictions registered before their experiment ran --- plus one (4.6)
+registered mid-analysis and marked as such --- several proved false, and those taught the most: that
 ImageNet transfers to nadir imagery through texture rather than objects; that the model looks at
 canopy interior rather than roads; that batching can \emph{hurt} CPU throughput; that dynamic
 quantization can be catastrophic for a CNN; and that our own ``alarm'' hypothesis from two

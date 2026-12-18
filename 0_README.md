@@ -57,6 +57,23 @@ Start the service from the repository root:
 python 4_api/run_api.py
 ```
 
+### Building the deliverables
+
+These read the artifacts that the pipeline has already produced; none of them trains
+anything, and all of them run in seconds.
+
+```bash
+cd 2_code
+python -m scripts.build_results          # 7_report/results.md, every value cited
+python -m scripts.make_report_notebook   # 3_notebooks/results_report.ipynb
+python -m scripts.make_slides            # 6_results/results_report.slides.html
+python -m scripts.make_submission        # 7_report/latex.zip and the artifact bundle
+```
+
+`results_report.ipynb` renders every table and figure of the report from the files under
+`5_models/` and `6_results/`, and `make_slides` turns that same notebook into a
+self-contained reveal.js deck, so the slides cannot drift from the measurements.
+
 ## Dataset and split
 
 22,191 image files resolve to 21,778 labelled tiles; removing 1,978 exact

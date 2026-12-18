@@ -1,6 +1,8 @@
-# Laptop (Windows). PyTorch con CUDA se instala aparte:
+# PyTorch with CUDA support is installed separately, because the wheel depends on the
+# CUDA version of the machine:
 #   pip install torch==2.15.0 torchvision --index-url https://download.pytorch.org/whl/cu132
-# En Colab, torch ya viene instalado.
+# On Colab torch is already present, so only the packages below need installing.
+# requirements-lock.txt pins the exact versions these results were produced with.
 onnx
 onnxruntime
 onnxscript

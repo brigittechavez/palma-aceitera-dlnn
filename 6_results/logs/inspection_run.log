@@ -1,0 +1,54 @@
+14:20:03 | INFO | Images found: 22191 ({'train_images': 11000, 'leaderboard_test_data': 9013, 'leaderboard_holdout_data': 2178})
+14:20:03 | INFO | Labels: 21778 rows, 21778 unique ids
+14:20:03 | INFO | train_images -> year 2017 (1078/1078 matches, purity 1.000)
+14:20:03 | INFO | leaderboard_test_data -> year 2018 (900/900 matches, purity 1.000)
+14:20:08 | INFO | Catalogue written to C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\1_data\splits\catalog.csv (19775 rows)
+14:20:08 | INFO |   year_by_folder: {'leaderboard_holdout_data': 'mixed', 'train_images': '2017', 'leaderboard_test_data': '2018'}
+14:20:08 | INFO |   images_found: 22191
+14:20:08 | INFO |   images_per_folder: {'train_images': 11000, 'leaderboard_test_data': 9013, 'leaderboard_holdout_data': 2178}
+14:20:08 | INFO |   label_rows: 21778
+14:20:08 | INFO |   unique_label_ids: 21778
+14:20:08 | INFO |   matched: 21753
+14:20:08 | INFO |   unmatched_images: 438
+14:20:08 | INFO |   exact_duplicate_groups: 1978
+14:20:08 | INFO |   exact_duplicate_files: 1978
+14:20:08 | INFO |   unique_labeled_images: 19775
+14:20:08 | INFO |   positive_rate: 0.1108
+14:20:08 | INFO |   unique_zones: 10987
+14:20:08 | INFO |   images_per_year: {'2017': 10770, '2018': 9005}
+14:20:08 | INFO |   score_lt_1_rate: 0.1678
+14:20:08 | INFO |   score_describe: {'count': 19775.0, 'mean': 0.9549, 'std': 0.1106, 'min': 0.3887, '25%': 1.0, '50%': 1.0, '75%': 1.0, 'max': 1.0}
+14:20:08 | INFO |   zones_with_both_years: 8788
+14:20:08 | INFO |   zones_label_changed: 1650
+14:20:08 | INFO |   zones_label_changed_rate: 0.1878
+14:20:08 | INFO |   zones_0_to_1: 856
+14:20:08 | INFO |   zones_1_to_0: 794
+14:20:08 | INFO |   image_sizes_sample: {'256x256_RGB': 300}
+14:20:08 | INFO |   zone_hypothesis: {'pairs_compared': 400, 'same_zone_mean_hamming': 31.45, 'same_zone_median_hamming': 32.0, 'different_zone_mean_hamming': 31.66, 'same_zone_le_10_rate': 0.0, 'different_zone_le_10_rate': 0.0, 'hypothesis_supported': False}
+14:29:38 | INFO | Images found: 22191 ({'train_images': 11000, 'leaderboard_test_data': 9013, 'leaderboard_holdout_data': 2178})
+14:29:38 | INFO | Labels: 21778 rows, 21778 unique ids
+14:29:38 | INFO | train_images -> year 2017 (1078/1078 matches, purity 1.000)
+14:29:38 | INFO | leaderboard_test_data -> year 2018 (900/900 matches, purity 1.000)
+14:29:45 | INFO | Catalogue written to C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\1_data\splits\catalog.csv (19775 rows)
+14:29:45 | INFO |   year_by_folder: {'leaderboard_holdout_data': 'mixed', 'train_images': '2017', 'leaderboard_test_data': '2018'}
+14:29:45 | INFO |   images_found: 22191
+14:29:45 | INFO |   images_per_folder: {'train_images': 11000, 'leaderboard_test_data': 9013, 'leaderboard_holdout_data': 2178}
+14:29:45 | INFO |   label_rows: 21778
+14:29:45 | INFO |   unique_label_ids: 21778
+14:29:45 | INFO |   matched: 21753
+14:29:45 | INFO |   unmatched_images: 438
+14:29:45 | INFO |   exact_duplicate_groups: 1978
+14:29:45 | INFO |   exact_duplicate_files: 1978
+14:29:45 | INFO |   unique_labeled_images: 19775
+14:29:45 | INFO |   positive_rate: 0.1108
+14:29:45 | INFO |   unique_zones: 10987
+14:29:45 | INFO |   images_per_year: {'2017': 10770, '2018': 9005}
+14:29:45 | INFO |   score_lt_1_rate: 0.1678
+14:29:45 | INFO |   score_describe: {'count': 19775.0, 'mean': 0.9549, 'std': 0.1106, 'min': 0.3887, '25%': 1.0, '50%': 1.0, '75%': 1.0, 'max': 1.0}
+14:29:45 | INFO |   zones_with_both_years: 8788
+14:29:45 | INFO |   zones_label_changed: 1650
+14:29:45 | INFO |   zones_label_changed_rate: 0.1878
+14:29:45 | INFO |   zones_0_to_1: 856
+14:29:45 | INFO |   zones_1_to_0: 794
+14:29:45 | INFO |   image_sizes_sample: {'256x256_RGB': 300}
+14:29:45 | INFO |   zone_hypothesis: {'pairs_compared': 400, 'same_zone_mean_hamming': 31.45, 'same_zone_median_hamming': 32.0, 'different_zone_mean_hamming': 31.66, 'same_zone_le_10_rate': 0.0, 'different_zone_le_10_rate': 0.0, 'same_zone_mean_pixel_corr': 0.0004, 'different_zone_mean_pixel_corr': -0.0106, 'hypothesis_supported': False}
