@@ -1,0 +1,8 @@
+num_workers,pin_memory,augment,samples_per_sec,batches,elapsed_s
+0,False,strong,371.5,60,10.34
+2,False,strong,585.6,60,6.56
+2,True,strong,571.9,60,6.71
+4,False,strong,1026.5,60,3.74
+4,True,strong,1005.7,60,3.82
+8,False,strong,1026.3,60,3.74
+8,True,strong,1108.9,60,3.46

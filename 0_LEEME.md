@@ -70,12 +70,21 @@ python -m scripts.build_results          # 7_report/results.md, con la fuente de
 python -m scripts.make_report_notebook   # 3_notebooks/results_report.ipynb
 python -m scripts.make_slides            # 6_results/results_report.slides.html
 python -m scripts.make_submission        # 7_report/latex.zip y el paquete de artefactos
+python -m scripts.make_submission --with-checkpoints   # agrega trained_weights.zip
 ```
 
 `results_report.ipynb` reconstruye todas las tablas y figuras del informe a partir de los
 archivos de `5_models/` y `6_results/`, y `make_slides` convierte ese mismo notebook en una
 presentación reveal.js autocontenida, de modo que las diapositivas no pueden desviarse de
 las mediciones.
+
+`make_submission` escribe tres archivos comprimidos, ninguno de ellos versionado:
+
+| Archivo | Tamaño | Contenido |
+|---|---|---|
+| `7_report/latex.zip` | 7.8 MB | Las fuentes del informe en ambos idiomas y sus figuras, aplanadas para Overleaf |
+| `7_report/submission_artifacts.zip` | 49.7 MB | Modelos ONNX, todas las métricas y registros, el manifiesto de la partición, las figuras y el informe compilado |
+| `7_report/trained_weights.zip` | 342 MB | El mejor checkpoint de cada una de las quince corridas de entrenamiento |
 
 ## Datos y partición
 
@@ -130,11 +139,14 @@ por tensor se recalculan en cada capa de una red convolucional y los núcleos
 enteros nunca llegan a fusionarse.
 
 **Generalización a otro dominio.** Aplicado sin reentrenar a imágenes Sentinel-2
-de 10 m sobre la Amazonía peruana, el detector conserva su capacidad de
-ordenamiento (ROC-AUC 0,8434) y su precisión (0,9841), pero la exhaustividad cae
-a 0,2067 porque el punto de operación elegido en Borneo ya no corresponde a unas
-probabilidades desplazadas. El ordenamiento se transfiere entre sensores y
-continentes; el umbral no.
+de 10 m sobre la Amazonía peruana, el detector todavía ordena las teselas muy por
+encima del azar (ROC-AUC 0,843, frente a 0,998 en su propio conjunto de prueba) y
+sigue siendo preciso cuando se dispara (0,9841), pero la exhaustividad cae a
+0,2067: el punto de operación elegido en Borneo ya no corresponde a unas
+probabilidades desplazadas. Reajustar el umbral con cinco teselas reservadas sube
+la F1 de 0,305 a 0,758 sin tocar un solo peso, y afinar con 128 parches locales
+llega a 0,902. El ordenamiento sobrevive al cambio de sensor y de continente; el
+umbral no.
 
 Todas las figuras del informe se regeneran desde [`6_results/`](6_results) con
 los scripts de `2_code/scripts/`.
@@ -156,12 +168,17 @@ al final.
 
 ## Estado
 
-Terminado: pipeline de datos, entrenamiento, exportación a ONNX y verificación
-de paridad, Grad-CAM, el servicio y su prueba de carga, la cuantización
-posterior al entrenamiento, el estudio de generalización.
+Terminado: el pipeline de datos, las 15 corridas de entrenamiento (5
+configuraciones x 3 semillas), la exportación a ONNX y la verificación de
+paridad, Grad-CAM, el servicio y su prueba de carga, la cuantización posterior
+al entrenamiento, el análisis de semillas, bootstrap, McNemar y calibración, el
+estudio de transferencia entre dominios, y el informe, compilado en
+[`7_report/Assignment_VI_DLNN.pdf`](7_report/Assignment_VI_DLNN.pdf).
 
-Pendiente: faltan 4 de las 15 corridas de entrenamiento previstas (la tercera
-semilla de cuatro configuraciones), así que la estadística entre semillas cubre
-11 corridas; no se ha ejecutado el estudio extendido de cuantización de
+Pendiente: el estudio extendido de cuantización de
 `scripts/quantization_study.py` (sensibilidad por capa y búsqueda de precisión
-mixta), y el informe aún no se ha compilado a PDF.
+mixta) no llegó a completarse, de modo que la predicción R7 de
+`7_report/predictions_round2.md` queda abierta; además su rama de calibración
+Entropy por canal falla con un último lote de tamaño distinto. Los resultados
+few-shot entre dominios usan 3 sorteos por presupuesto en lugar de los 5
+previstos.

@@ -9,6 +9,8 @@ Usage:
 """
 from __future__ import annotations
 
+from decimal import Decimal, ROUND_HALF_UP
+from fractions import Fraction
 from typing import Any, Callable
 
 import pandas as pd
@@ -24,14 +26,43 @@ FP32, INT8_DYNAMIC, INT8_STATIC = "FP32", "INT8 dynamic", "INT8 static"
 
 
 def fmt(value: Any, decimals: int = 4, percent: bool = False) -> str:
-    """Format a number for a table cell, or ``PENDING`` if it is missing."""
+    """Format a number for a table cell, or ``PENDING`` if it is missing.
+
+    A ``Fraction`` is rounded half-up, which is what matters for a metric whose exact
+    value ends in a 5: F1 = 147/160 is exactly 0.91875 and must render as 0.9188, while
+    the same quantity accumulated in floating point is 0.9187499999999998 and would
+    render as 0.9187.
+    """
     if value is None or (isinstance(value, float) and value != value):
         return PENDING
     if isinstance(value, bool):
         return str(value)
+    if isinstance(value, Fraction):
+        places = 2 if percent else decimals
+        scaled = Decimal(value.numerator * (100 if percent else 1)) / Decimal(value.denominator)
+        text = str(scaled.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP))
+        return f"{text}%" if percent else text.rstrip("0").rstrip(".")
     if isinstance(value, (int, float)):
         return f"{100 * value:.2f}%" if percent else f"{value:.{decimals}f}".rstrip("0").rstrip(".")
     return str(value)
+
+
+def exact_f1(data: dict | None) -> Fraction | None:
+    """Positive-class F1 as an exact fraction of the stored confusion-matrix counts.
+
+    The ``f1_pos`` field of a results file is a float and carries the rounding error of
+    the division that produced it. Recomputing it from ``tp``, ``fp`` and ``fn`` --- which
+    are integers --- gives the value the report quotes.
+    """
+    if not data:
+        return None
+    try:
+        metrics = data["test_metrics_at_threshold"]
+        tp, fp, fn = metrics["tp"], metrics["fp"], metrics["fn"]
+    except (KeyError, TypeError):
+        return None
+    denominator = 2 * tp + fp + fn
+    return Fraction(2 * tp, denominator) if denominator else None
 
 
 def source(*paths: str) -> str:
@@ -99,17 +130,17 @@ def section_dataset() -> str:
         rows += (f"| {name} | {entry.get('n', PENDING)} | {entry.get('positives', PENDING)} | "
                  f"{fmt(entry.get('pos_rate'), percent=True)} | {fmt(entry.get('mean_score'))} |\n")
 
-    throughput_file = "6_results/logs/dataloader_throughput_strong.csv"
-    path = resolve(throughput_file)
     throughput = ""
-    if path.exists():
+    for pipeline in ("minimal", "strong"):
+        path = resolve(f"6_results/logs/dataloader_throughput_{pipeline}.csv")
+        if not path.exists():
+            throughput += f"| {pipeline} | {PENDING} | | | |\n"
+            continue
         frame = pd.read_csv(path)
         base = frame[frame.num_workers == 0].samples_per_sec.iloc[0]
         for _, row in frame.iterrows():
-            throughput += (f"| {int(row.num_workers)} | {bool(row.pin_memory)} | {row.samples_per_sec:.1f} | "
-                           f"{row.samples_per_sec / base:.2f}x |\n")
-    else:
-        throughput = f"| {PENDING} | | | |\n"
+            throughput += (f"| {pipeline} | {int(row.num_workers)} | {bool(row.pin_memory)} | "
+                           f"{row.samples_per_sec:.1f} | {row.samples_per_sec / base:.2f}x |\n")
 
     supported = zone.get("hypothesis_supported")
     if supported is None:
@@ -159,10 +190,13 @@ def section_dataset() -> str:
         "| Split | Images | Positives | Positive rate | Mean annotator score |\n|---|---|---|---|---|\n"
         f"{rows}"
         + source("6_results/logs/split_manifest_report.json")
-        + "\n### A.5 DataLoader throughput (strong augmentation)\n\n"
-        "| num_workers | pin_memory | Samples/s | Speed-up |\n|---|---|---|---|\n"
+        + "\n### A.5 DataLoader throughput, both augmentation pipelines\n\n"
+        "Measured on an otherwise idle machine. The speed-up is relative to `num_workers=0`\n"
+        "of the same pipeline.\n\n"
+        "| Augmentation | num_workers | pin_memory | Samples/s | Speed-up |\n|---|---|---|---|---|\n"
         f"{throughput}"
-        + source(throughput_file)
+        + source("6_results/logs/dataloader_throughput_minimal.csv",
+                 "6_results/logs/dataloader_throughput_strong.csv")
     )
 
 
@@ -256,37 +290,139 @@ def section_training() -> str:
 
 
 def section_ablations(cfg: dict) -> str:
-    """One-factor ablations: each run changes a single factor."""
-    rows = [
-        ("baseline", "reference"),
-        ("abl_architecture", "architecture alone"),
-        ("abl_no_class_weights", "class weights"),
-        ("abl_minimal_aug", "custom augmentations"),
-        ("tuned", "-"),
-    ]
-    experiments = cfg.get("experiments", {})
-    f1: dict[str, float | None] = {}
-    for experiment, _ in rows:
-        data = read_json(f"6_results/logs/{experiment}_results.json")
-        f1[experiment] = data["test_metrics_at_threshold"]["f1_pos"] if data else None
+    """One-factor ablations, under all three seeds.
 
-    lines = ["| Run | Configuration | Test positive-class F1 | Factor isolated (effect) |",
-             "|---|---|---|---|"]
-    for experiment, isolates in rows:
-        value = f1[experiment]
-        delta = ""
-        # The contribution of a component is what the tuned model loses without it.
-        if experiment in ("abl_no_class_weights", "abl_minimal_aug") and value and f1["tuned"]:
-            delta = f" ({100 * (f1['tuned'] - value):+.2f} pp contributed)"
-        elif experiment == "abl_architecture" and value and f1["baseline"]:
-            delta = f" ({100 * (value - f1['baseline']):+.2f} pp vs baseline)"
-        description = experiments.get(experiment, {}).get("description", PENDING)
-        lines.append(f"| `{experiment}` | {description} | {fmt(value)} | {isolates}{delta} |")
+    A single seed cannot separate these effects from run-to-run variation, so the table
+    reports every seed together with the mean and the sample standard deviation.
+    """
+    runs = ("baseline", "abl_architecture", "abl_no_class_weights", "abl_minimal_aug", "tuned")
+    seeds = (("42", ""), ("7", "_seed7"), ("123", "_seed123"))
+    experiments = cfg.get("experiments", {})
+
+    header = "| Run | Configuration | " + " | ".join(f"Seed {s}" for s, _ in seeds)
+    lines = [header + " | Mean | SD |", "|---|---|" + "---|" * (len(seeds) + 2)]
+    for run in runs:
+        values: list[Fraction | None] = []
+        for _, suffix in seeds:
+            values.append(exact_f1(read_json(f"6_results/logs/{run}{suffix}_results.json")))
+        present = [v for v in values if v is not None]
+        mean = sum(present) / len(present) if present else None
+        if len(present) > 1:
+            variance = sum((v - mean) ** 2 for v in present) / (len(present) - 1)
+            std: float | None = float(variance) ** 0.5
+        else:
+            std = None
+        description = experiments.get(run, {}).get("description", PENDING)
+        cells = " | ".join(fmt(v) for v in values)
+        lines.append(f"| `{run}` | {description} | {cells} | {fmt(mean)} | {fmt(std, decimals=4)} |")
 
     note = ("\n> The ablation runs were added after the main experiments and were therefore not "
-            "pre-registered in `7_report/predictions.md`.\n")
+            "pre-registered in `7_report/predictions.md`. Their effects are judged against the "
+            "seed-to-seed standard deviation in the last column, not against a single seed; the "
+            "paired tests are in the next section.\n")
     return ("\n## Ablations: attribution of the improvement\n\n" + "\n".join(lines) + "\n"
-            + source("6_results/logs/<experiment>_results.json", "2_code/configs/config.yaml") + note)
+            + source("6_results/logs/<experiment>[_seed<n>]_results.json",
+                     "2_code/configs/config.yaml") + note)
+
+
+def section_statistics() -> str:
+    """Paired bootstrap, McNemar and calibration."""
+    data = read_json("6_results/logs/statistical_analysis.json")
+    if not data:
+        return "\n## Statistical analysis\n\nPENDING: `scripts.statistical_analysis` has not been run.\n"
+
+    rows = ""
+    for item in data.get("paired_comparisons", []):
+        diff = item.get("f1_pos_diff", {})
+        mcnemar = item.get("mcnemar", {})
+        interval = f"[{diff.get('low', float('nan')):+.4f}, {diff.get('high', float('nan')):+.4f}]"
+        rows += (f"| `{item.get('reference')}` -> `{item.get('candidate')}` | {item.get('factor')} | "
+                 f"{diff.get('diff', float('nan')):+.4f} | {interval} | "
+                 f"{mcnemar.get('a_right_b_wrong')} / {mcnemar.get('a_wrong_b_right')} | "
+                 f"{fmt(mcnemar.get('p_value'), decimals=3)} |\n")
+
+    calibration = ""
+    for run, entry in (data.get("calibration") or {}).items():
+        calibration += (f"| `{run}` | {fmt(entry.get('temperature'), decimals=3)} | "
+                        f"{fmt(entry.get('ece_before'), decimals=4)} | {fmt(entry.get('ece_after'), decimals=4)} | "
+                        f"{fmt(entry.get('brier_before'), decimals=4)} | {fmt(entry.get('brier_after'), decimals=4)} |\n")
+
+    seeds = ", ".join(str(s) for s in data.get("seeds", []))
+    return (
+        "\n## Statistical analysis: seeds, bootstrap, McNemar and calibration\n\n"
+        f"Seeds: {seeds}. Bootstrap resamples: {data.get('n_boot', PENDING)}. All paired tests "
+        "use the reference seed (42) on the test split.\n\n"
+        "### S.1 Paired comparisons of positive-class F1\n\n"
+        "The interval is a 95% paired bootstrap over the test set. The disagreement column counts "
+        "the tiles the reference gets right and the candidate wrong, then the reverse.\n\n"
+        "| Comparison | Factor | dF1 | 95% CI | Disagreements | McNemar p |\n|---|---|---|---|---|---|\n"
+        f"{rows}"
+        + source("6_results/logs/statistical_analysis.json")
+        + "\n### S.2 Calibration (temperature scaling fitted on validation)\n\n"
+        "| Run | Temperature | ECE before | ECE after | Brier before | Brier after |\n"
+        "|---|---|---|---|---|---|\n"
+        f"{calibration}"
+        + source("6_results/logs/statistical_analysis.json")
+    )
+
+
+def section_crossdomain() -> str:
+    """Zero-shot transfer to Sentinel-2 imagery and the adaptation strategies."""
+    data = read_json("6_results/logs/crossdomain_results.json")
+    if not data:
+        return ("\n## Cross-domain transfer\n\nPENDING: `scripts.evaluate_crossdomain` has not "
+                "been run.\n")
+
+    labels = data.get("domains", {})
+    chain = (data.get("shift_chain") or {}).get("tuned", {})
+    rows = ""
+    for key, label in labels.items():
+        entry = chain.get(key, {})
+        auc = entry.get("roc_auc", {})
+        rows += (f"| {label} | {entry.get('n', PENDING)} | "
+                 f"{fmt(auc.get('estimate'), decimals=3)} "
+                 f"[{fmt(auc.get('low'), decimals=3)}, {fmt(auc.get('high'), decimals=3)}] | "
+                 f"{fmt(entry.get('precision_pos'), decimals=3)} | "
+                 f"{fmt(entry.get('recall_pos'), decimals=3)} | "
+                 f"{fmt(entry.get('f1_pos'))} |\n")
+
+    adaptation = data.get("adaptation", {})
+    named = (
+        ("zero_shot", "Zero-shot, source threshold", "none"),
+        ("zero_shot_local_threshold", "Zero-shot, threshold refitted locally", "a handful"),
+        ("colour_standardised", "Colour standardisation to source statistics", "none"),
+    )
+    adapt_rows = ""
+    for key, label, labels_needed in named:
+        entry = adaptation.get(key, {})
+        auc = entry.get("roc_auc", {})
+        adapt_rows += (f"| {label} | {fmt(auc.get('estimate'), decimals=3)} | "
+                       f"{fmt(entry.get('f1_pos'))} | {labels_needed} |\n")
+    for shots, entry in sorted((adaptation.get("few_shot") or {}).items(), key=lambda kv: int(kv[0])):
+        adapt_rows += (f"| Few-shot fine-tuning, k = {shots} | "
+                       f"{fmt(entry.get('roc_auc_mean'), decimals=3)} +/- {fmt(entry.get('roc_auc_std'), decimals=3)} | "
+                       f"{fmt(entry.get('f1_pos_mean'))} +/- {fmt(entry.get('f1_pos_std'), decimals=3)} | {shots} |\n")
+
+    held_out = len(adaptation.get("evaluation_tiles", []))
+    repeats = (data.get("settings") or {}).get("repeats", PENDING)
+    return (
+        "\n## Cross-domain transfer to Sentinel-2 and the Peruvian Amazon\n\n"
+        "Not required by the brief. Each step of the chain adds exactly one factor to the "
+        "previous one, so the sensor change and the geographic change can be read apart. Labels "
+        "for the Sentinel-2 sets come from the Global Oil Palm Layer for 2019, not from this "
+        "project's annotators.\n\n"
+        "### X.1 Zero-shot transfer, decomposed\n\n"
+        "| Evaluation set | n | ROC-AUC (95% CI) | Precision | Recall | F1 |\n|---|---|---|---|---|---|\n"
+        f"{rows}"
+        + source("6_results/logs/crossdomain_results.json")
+        + "\n### X.2 Adaptation strategies\n\n"
+        f"Evaluated on {held_out} Peruvian map tiles never used for adaptation, spatially "
+        "disjoint from the adaptation tiles. Few-shot figures are the mean and standard "
+        f"deviation over {repeats} random draws.\n\n"
+        "| Strategy | ROC-AUC | F1 | Labels needed |\n|---|---|---|---|\n"
+        f"{adapt_rows}"
+        + source("6_results/logs/crossdomain_results.json")
+    )
 
 
 def section_onnx() -> str:
@@ -529,16 +665,24 @@ def main() -> None:
         section_dataset(),
         section_training(),
         section_ablations(cfg),
+        section_statistics(),
         section_onnx(),
         section_gradcam(cfg),
         section_api(),
         section_quantization(cfg),
+        section_crossdomain(),
         section_figures(cfg),
     ]
     out = resolve("7_report/results.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(parts), encoding="utf-8")
-    pending = out.read_text(encoding="utf-8").count(PENDING)
+    # Count table cells only: the preamble explains the PENDING marker and would
+    # otherwise be reported as a missing value of its own.
+    pending = sum(
+        line.count(PENDING)
+        for line in out.read_text(encoding="utf-8").splitlines()
+        if line.startswith("|")
+    )
     LOGGER.info("%s generated (%d PENDING values)", out, pending)
 
 

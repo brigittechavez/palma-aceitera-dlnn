@@ -68,11 +68,20 @@ python -m scripts.build_results          # 7_report/results.md, every value cite
 python -m scripts.make_report_notebook   # 3_notebooks/results_report.ipynb
 python -m scripts.make_slides            # 6_results/results_report.slides.html
 python -m scripts.make_submission        # 7_report/latex.zip and the artifact bundle
+python -m scripts.make_submission --with-checkpoints   # adds trained_weights.zip
 ```
 
 `results_report.ipynb` renders every table and figure of the report from the files under
 `5_models/` and `6_results/`, and `make_slides` turns that same notebook into a
 self-contained reveal.js deck, so the slides cannot drift from the measurements.
+
+`make_submission` writes three archives, none of which is tracked by git:
+
+| Archive | Size | Contents |
+|---|---|---|
+| `7_report/latex.zip` | 7.8 MB | Both report sources and their figures, flattened for Overleaf |
+| `7_report/submission_artifacts.zip` | 49.7 MB | ONNX models, every metric and log, the split manifest, the figures and the compiled report |
+| `7_report/trained_weights.zip` | 342 MB | The best checkpoint of each of the fifteen training runs |
 
 ## Dataset and split
 
@@ -124,10 +133,13 @@ static. Static quantization shrinks the model 3.32x (16.53 to 4.98 MB) and runs
 every layer of a convolutional network and the integer kernels never fuse.
 
 **Cross-domain transfer.** Applied without retraining to Sentinel-2 imagery at
-10 m over the Peruvian Amazon, the detector keeps its ranking ability (ROC-AUC
-0.8434) and its precision (0.9841), but recall collapses to 0.2067 because the
-operating point chosen on Borneo no longer suits the shifted probabilities.
-Ranking transfers across sensor and continent; the threshold does not.
+10 m over the Peruvian Amazon, the detector still ranks tiles well above chance
+(ROC-AUC 0.843, down from 0.998 on its own test set) and stays precise when it
+does fire (0.9841), but recall collapses to 0.2067: the operating point chosen
+on Borneo no longer suits the shifted probabilities. Re-fitting the threshold on
+five held-out tiles lifts F1 from 0.305 to 0.758 without touching a weight, and
+fine-tuning on 128 local patches reaches 0.902. Ranking survives the change of
+sensor and continent; the threshold does not.
 
 Every figure in the report is regenerated from
 [`6_results/`](6_results) by the scripts in `2_code/scripts/`.
@@ -148,11 +160,15 @@ validation data only. The test set is touched once, at the end.
 
 ## Status
 
-Complete: data pipeline, training, ONNX export and parity, Grad-CAM, the
-service and its load test, post-training quantization, the cross-domain study.
+Complete: the data pipeline, all 15 training runs (5 configurations x 3 seeds),
+ONNX export and parity, Grad-CAM, the service and its load test, post-training
+quantization, the seed/bootstrap/McNemar/calibration analysis, the cross-domain
+transfer study, and the report, compiled to
+[`7_report/Assignment_VI_DLNN.pdf`](7_report/Assignment_VI_DLNN.pdf).
 
-Outstanding: 4 of the 15 planned training runs (the third seed of four
-configurations) have not been executed, so the multi-seed statistics cover 11
-runs; the extended quantization study in `scripts/quantization_study.py`
-(per-layer sensitivity and mixed-precision search) has not been run, and the
-report has not yet been compiled to PDF.
+Outstanding: the extended quantization study in `scripts/quantization_study.py`
+(per-layer sensitivity and mixed-precision search) has not been run to
+completion, so prediction R7 of `7_report/predictions_round2.md` is left open;
+its Entropy per-channel calibration branch also fails on a ragged final batch.
+The cross-domain few-shot results use 3 random draws per budget rather than the
+5 originally planned.

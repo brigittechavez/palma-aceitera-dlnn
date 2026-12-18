@@ -1,0 +1,13 @@
+15:12:33 | INFO | D0_wids_planet_3m    n=2963 positives=330
+15:12:33 | INFO | D1_wids_planet_10m   n=2963 positives=330
+15:12:33 | INFO | D2_borneo_s2         n=600 positives=300
+15:12:33 | INFO | D3_peru_s2           n=600 positives=300
+15:12:52 | INFO | [tuned] D0_wids_planet_3m    ROC-AUC 0.998 [0.996, 0.999] | recall 0.933 | specificity 0.993
+15:13:04 | INFO | [tuned] D1_wids_planet_10m   ROC-AUC 0.981 [0.971, 0.989] | recall 0.742 | specificity 0.998
+15:13:07 | INFO | [tuned] D2_borneo_s2         ROC-AUC 0.765 [0.727, 0.804] | recall 0.333 | specificity 0.973
+15:13:10 | INFO | [tuned] D3_peru_s2           ROC-AUC 0.843 [0.812, 0.875] | recall 0.207 | specificity 0.997
+15:13:10 | INFO | Spatial split: adaptation tiles ['L2_2019b_0221', 'L2_2019b_0223', 'L2_2019b_0248', 'L2_2019b_0249'] (289 patches) | evaluation tiles ['L2_2019b_0253', 'L2_2019b_0254', 'L2_2019b_0278', 'L2_2019b_0279', 'L2_2019b_0280'] (311 patches)
+15:13:38 | INFO | few-shot k= 32 | ROC-AUC 0.942 +/- 0.023 | F1 0.829 +/- 0.031
+15:14:02 | INFO | few-shot k=128 | ROC-AUC 0.970 +/- 0.004 | F1 0.902 +/- 0.006
+15:14:02 | INFO | Zero-shot on evaluation tiles: ROC-AUC 0.859 | colour standardisation: 0.733
+15:14:05 | INFO | Results written to 6_results/logs/crossdomain_results.json

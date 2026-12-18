@@ -1,0 +1,12 @@
+15:06:28 | INFO | baseline               seeds=3 | F1 0.9189 +/- 0.0006 | PR-AUC 0.9699 +/- 0.0022
+15:06:28 | INFO | tuned                  seeds=3 | F1 0.9454 +/- 0.0069 | PR-AUC 0.9851 +/- 0.0040
+15:06:28 | INFO | abl_architecture       seeds=3 | F1 0.9012 +/- 0.0047 | PR-AUC 0.9575 +/- 0.0015
+15:06:28 | INFO | abl_no_class_weights   seeds=3 | F1 0.9471 +/- 0.0026 | PR-AUC 0.9807 +/- 0.0093
+15:06:28 | INFO | abl_minimal_aug        seeds=3 | F1 0.9459 +/- 0.0035 | PR-AUC 0.9713 +/- 0.0107
+15:07:06 | INFO | tuned vs baseline | dF1 +0.0181 [-0.0040, +0.0414] | dPR-AUC +0.0136 | McNemar p=0.169 (32 vs 21)
+15:07:13 | INFO | abl_architecture vs baseline | dF1 -0.0235 [-0.0440, -0.0014] | dPR-AUC -0.0116 | McNemar p=0.03648 (18 vs 34)
+15:07:19 | INFO | tuned vs abl_no_class_weights | dF1 -0.0068 [-0.0250, +0.0111] | dPR-AUC +0.0108 | McNemar p=0.6177 (16 vs 20)
+15:07:26 | INFO | tuned vs abl_minimal_aug | dF1 -0.0120 [-0.0270, +0.0020] | dPR-AUC +0.0122 | McNemar p=0.1516 (8 vs 16)
+15:07:26 | INFO | baseline   T=0.870 | ECE 0.0100 -> 0.0053 | Brier 0.0144 -> 0.0144
+15:07:26 | INFO | tuned      T=0.273 | ECE 0.1658 -> 0.0079 | Brier 0.0431 -> 0.0136
+15:07:27 | INFO | Written 6_results/logs/statistical_analysis.json

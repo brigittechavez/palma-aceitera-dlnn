@@ -29,14 +29,14 @@
 
 | Metric | Value |
 |---|---|
-| Image files found | PENDING |
-| Label rows (3 CSV files) | PENDING |
-| Exact duplicates removed (MD5) | PENDING |
-| **Unique labelled images** | **PENDING** |
-| Positive rate | PENDING |
-| Images with annotator score < 1 | PENDING |
-| Images per acquisition year | PENDING |
-| Size and mode (sample) | PENDING |
+| Image files found | 22191 |
+| Label rows (3 CSV files) | 21778 |
+| Exact duplicates removed (MD5) | 1978 |
+| **Unique labelled images** | **19775** |
+| Positive rate | 11.08% |
+| Images with annotator score < 1 | 16.78% |
+| Images per acquisition year | {'2017': 10770, '2018': 9005} |
+| Size and mode (sample) | {'256x256_RGB': 300} |
 
 *Source: `6_results/logs/dataset_inspection.json`*
 
@@ -46,11 +46,11 @@ Test of whether the numeric part of a file name identifies the same location in 
 
 | Metric | Same-number pairs | Random pairs |
 |---|---|---|
-| Mean pHash distance (bits out of 64) | PENDING | PENDING |
-| Fraction of pairs with distance <= 10 | PENDING | PENDING |
-| Pairs compared | PENDING | PENDING |
+| Mean pHash distance (bits out of 64) | 31.45 | 31.66 |
+| Fraction of pairs with distance <= 10 | 0.00% | 0.00% |
+| Pairs compared | 400 | 400 |
 
-**Conclusion:** hypothesis PENDING
+**Conclusion:** hypothesis **rejected**: same-number pairs are no more similar than random pairs, so grouping by zone is unnecessary.
 
 *Source: `6_results/logs/dataset_inspection.json`*
 
@@ -58,13 +58,13 @@ Test of whether the numeric part of a file name identifies the same location in 
 
 | Metric | Value |
 |---|---|
-| Threshold (Hamming distance on 64-bit pHash) | <= PENDING |
-| Near-duplicate pairs | PENDING |
-| Groups with more than one image | PENDING |
-| Images affected | PENDING |
-| Largest group | PENDING images |
-| Groups with conflicting labels | PENDING |
-| **Groups split across subsets** | **PENDING** (enforced by assertion) |
+| Threshold (Hamming distance on 64-bit pHash) | <= 4 |
+| Near-duplicate pairs | 1501 |
+| Groups with more than one image | 1477 |
+| Images affected | 2967 |
+| Largest group | 11 images |
+| Groups with conflicting labels | 11 |
+| **Groups split across subsets** | **0** (enforced by assertion) |
 
 *Source: `6_results/logs/split_manifest_report.json`*
 
@@ -72,19 +72,35 @@ Test of whether the numeric part of a file name identifies the same location in 
 
 | Split | Images | Positives | Positive rate | Mean annotator score |
 |---|---|---|---|---|
-| train | PENDING | PENDING | PENDING | PENDING |
-| val | PENDING | PENDING | PENDING | PENDING |
-| test | PENDING | PENDING | PENDING | PENDING |
+| train | 13831 | 1533 | 11.08% | 0.9556 |
+| val | 2981 | 329 | 11.04% | 0.9535 |
+| test | 2963 | 330 | 11.14% | 0.953 |
 
 *Source: `6_results/logs/split_manifest_report.json`*
 
-### A.5 DataLoader throughput (strong augmentation)
+### A.5 DataLoader throughput, both augmentation pipelines
 
-| num_workers | pin_memory | Samples/s | Speed-up |
-|---|---|---|---|
-| PENDING | | | |
+Measured on an otherwise idle machine. The speed-up is relative to `num_workers=0`
+of the same pipeline.
 
-*Source: `6_results/logs/dataloader_throughput_strong.csv`*
+| Augmentation | num_workers | pin_memory | Samples/s | Speed-up |
+|---|---|---|---|---|
+| minimal | 0 | False | 633.7 | 1.00x |
+| minimal | 2 | False | 583.3 | 0.92x |
+| minimal | 2 | True | 560.2 | 0.88x |
+| minimal | 4 | False | 902.3 | 1.42x |
+| minimal | 4 | True | 948.5 | 1.50x |
+| minimal | 8 | False | 1242.6 | 1.96x |
+| minimal | 8 | True | 1429.3 | 2.26x |
+| strong | 0 | False | 371.5 | 1.00x |
+| strong | 2 | False | 585.6 | 1.58x |
+| strong | 2 | True | 571.9 | 1.54x |
+| strong | 4 | False | 1026.5 | 2.76x |
+| strong | 4 | True | 1005.7 | 2.71x |
+| strong | 8 | False | 1026.3 | 2.76x |
+| strong | 8 | True | 1108.9 | 2.98x |
+
+*Source: `6_results/logs/dataloader_throughput_minimal.csv`, `6_results/logs/dataloader_throughput_strong.csv`*
 
 
 ## Task 1, Part A: training (baseline versus tuned)
@@ -132,17 +148,44 @@ Test of whether the numeric part of a file name identifies the same location in 
 
 ## Ablations: attribution of the improvement
 
-| Run | Configuration | Test positive-class F1 | Factor isolated (effect) |
-|---|---|---|---|
-| `baseline` | Frozen ResNet-18 feature extractor, linear head, minimal augmentation | 0.9195 | reference |
-| `abl_architecture` | Baseline recipe with the EfficientNet-B0 backbone (isolates the architecture) | 0.896 | architecture alone (-2.35 pp vs baseline) |
-| `abl_no_class_weights` | Tuned recipe without class weights (isolates the imbalance treatment) | 0.9444 | class weights (-0.68 pp contributed) |
-| `abl_minimal_aug` | Tuned recipe with minimal augmentation (isolates the custom augmentations) | 0.9496 | custom augmentations (-1.20 pp contributed) |
-| `tuned` | Fully fine-tuned EfficientNet-B0, MLP head, domain-specific augmentation | 0.9376 | - |
+| Run | Configuration | Seed 42 | Seed 7 | Seed 123 | Mean | SD |
+|---|---|---|---|---|---|---|
+| `baseline` | Frozen ResNet-18 feature extractor, linear head, minimal augmentation | 0.9195 | 0.9188 | 0.9183 | 0.9189 | 0.0006 |
+| `abl_architecture` | Baseline recipe with the EfficientNet-B0 backbone (isolates the architecture) | 0.896 | 0.9023 | 0.9051 | 0.9012 | 0.0047 |
+| `abl_no_class_weights` | Tuned recipe without class weights (isolates the imbalance treatment) | 0.9444 | 0.9472 | 0.9496 | 0.9471 | 0.0026 |
+| `abl_minimal_aug` | Tuned recipe with minimal augmentation (isolates the custom augmentations) | 0.9496 | 0.9451 | 0.9428 | 0.9459 | 0.0035 |
+| `tuned` | Fully fine-tuned EfficientNet-B0, MLP head, domain-specific augmentation | 0.9376 | 0.9506 | 0.9479 | 0.9454 | 0.0069 |
 
-*Source: `6_results/logs/<experiment>_results.json`, `2_code/configs/config.yaml`*
+*Source: `6_results/logs/<experiment>[_seed<n>]_results.json`, `2_code/configs/config.yaml`*
 
-> The ablation runs were added after the main experiments and were therefore not pre-registered in `7_report/predictions.md`.
+> The ablation runs were added after the main experiments and were therefore not pre-registered in `7_report/predictions.md`. Their effects are judged against the seed-to-seed standard deviation in the last column, not against a single seed; the paired tests are in the next section.
+
+
+## Statistical analysis: seeds, bootstrap, McNemar and calibration
+
+Seeds: 42, 7, 123. Bootstrap resamples: 2000. All paired tests use the reference seed (42) on the test split.
+
+### S.1 Paired comparisons of positive-class F1
+
+The interval is a 95% paired bootstrap over the test set. The disagreement column counts the tiles the reference gets right and the candidate wrong, then the reverse.
+
+| Comparison | Factor | dF1 | 95% CI | Disagreements | McNemar p |
+|---|---|---|---|---|---|
+| `baseline` -> `tuned` | full recipe (eight factors at once) | +0.0181 | [-0.0040, +0.0414] | 21 / 32 | 0.169 |
+| `baseline` -> `abl_architecture` | architecture only (ResNet-18 -> EfficientNet-B0, frozen) | -0.0235 | [-0.0440, -0.0014] | 34 / 18 | 0.036 |
+| `abl_no_class_weights` -> `tuned` | class weights | -0.0068 | [-0.0250, +0.0111] | 20 / 16 | 0.618 |
+| `abl_minimal_aug` -> `tuned` | custom augmentations | -0.0120 | [-0.0270, +0.0020] | 16 / 8 | 0.152 |
+
+*Source: `6_results/logs/statistical_analysis.json`*
+
+### S.2 Calibration (temperature scaling fitted on validation)
+
+| Run | Temperature | ECE before | ECE after | Brier before | Brier after |
+|---|---|---|---|---|---|
+| `baseline` | 0.87 | 0.01 | 0.0053 | 0.0144 | 0.0144 |
+| `tuned` | 0.273 | 0.1658 | 0.0079 | 0.0431 | 0.0136 |
+
+*Source: `6_results/logs/statistical_analysis.json`*
 
 
 ## Task 1, Part B: ONNX export and verification
@@ -268,6 +311,36 @@ Correct predictions versus errors (all test errors plus a random sample of corre
 **`reduce_range`:** False (VNNI detected: True).
 
 Pareto figure: `6_results/figures/quantization_pareto.png`
+
+
+## Cross-domain transfer to Sentinel-2 and the Peruvian Amazon
+
+Not required by the brief. Each step of the chain adds exactly one factor to the previous one, so the sensor change and the geographic change can be read apart. Labels for the Sentinel-2 sets come from the Global Oil Palm Layer for 2019, not from this project's annotators.
+
+### X.1 Zero-shot transfer, decomposed
+
+| Evaluation set | n | ROC-AUC (95% CI) | Precision | Recall | F1 |
+|---|---|---|---|---|---|
+| D0  WiDS test (Planet, 3 m) | 2963 | 0.998 [0.996, 0.999] | 0.942 | 0.933 | 0.9376 |
+| D1  WiDS test degraded to 10 m | 2963 | 0.981 [0.971, 0.989] | 0.976 | 0.742 | 0.8434 |
+| D2  Borneo, Sentinel-2 | 600 | 0.765 [0.727, 0.804] | 0.926 | 0.333 | 0.4902 |
+| D3  Peruvian Amazon, Sentinel-2 | 600 | 0.843 [0.812, 0.875] | 0.984 | 0.207 | 0.3416 |
+
+*Source: `6_results/logs/crossdomain_results.json`*
+
+### X.2 Adaptation strategies
+
+Evaluated on 5 Peruvian map tiles never used for adaptation, spatially disjoint from the adaptation tiles. Few-shot figures are the mean and standard deviation over 3 random draws.
+
+| Strategy | ROC-AUC | F1 | Labels needed |
+|---|---|---|---|
+| Zero-shot, source threshold | 0.859 | 0.3051 | none |
+| Zero-shot, threshold refitted locally | 0.859 | 0.7582 | a handful |
+| Colour standardisation to source statistics | 0.733 | 0.3051 | none |
+| Few-shot fine-tuning, k = 32 | 0.942 +/- 0.023 | 0.8286 +/- 0.031 | 32 |
+| Few-shot fine-tuning, k = 128 | 0.97 +/- 0.004 | 0.902 +/- 0.006 | 128 |
+
+*Source: `6_results/logs/crossdomain_results.json`*
 
 
 ---

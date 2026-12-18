@@ -17,9 +17,15 @@ uploaded directly, without copying anything by hand:
     megabytes of optimiser state that nothing downstream reads, and the ONNX export
     plus the logged metrics reproduce every number in the report.
 
+``7_report/trained_weights.zip`` (only with ``--with-checkpoints``)
+    The best checkpoint of each of the fifteen training runs, for a marker who wants the
+    weights themselves. It is kept apart from the artifact archive because it is an order
+    of magnitude larger, and it exceeds what a single file may be on GitHub, so it is not
+    pushed: hand it over directly.
+
 Usage:
     python -m scripts.make_submission
-    python -m scripts.make_submission --with-checkpoints   # also ship the .pt weights
+    python -m scripts.make_submission --with-checkpoints   # also write trained_weights.zip
 """
 from __future__ import annotations
 
@@ -105,6 +111,10 @@ def build_latex_archive(out: Path) -> int:
             for path in sorted(root.rglob("*")):
                 if not path.is_file() or not _keep(path, allow_checkpoints=False):
                     continue
+                # Overleaf compiles the sources itself, so a PDF sitting next to them is
+                # dead weight and would be overwritten on the first build anyway.
+                if path.suffix.lower() == ".pdf":
+                    continue
                 relative = path.relative_to(root)
                 # Both language versions share one figures/ directory, and the Spanish
                 # source is renamed so the two .tex files can live side by side.
@@ -152,10 +162,30 @@ def build_artifact_archive(out: Path, allow_checkpoints: bool) -> int:
     return written
 
 
+def build_weights_archive(out: Path) -> int:
+    """Write the archive of the best checkpoint of every training run.
+
+    Stored, not deflated: a ``.pt`` file is already a compressed container, so deflating
+    it costs minutes and saves almost nothing.
+    """
+    checkpoints = resolve("5_models/checkpoints")
+    if not checkpoints.exists():
+        LOGGER.warning("%s does not exist, no weights archive written", checkpoints)
+        return 0
+    written = 0
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as zf:
+        for path in sorted(checkpoints.glob("*_best.pt")):
+            zf.write(path, f"5_models/checkpoints/{path.name}")
+            written += 1
+    return written
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Package the Assignment VI deliverables")
     parser.add_argument("--with-checkpoints", action="store_true",
-                        help="also include the *_best.pt weights (adds a few hundred MB)")
+                        help="also write trained_weights.zip with the *_best.pt weights "
+                             "(a few hundred MB)")
     args = parser.parse_args()
 
     LOGGER.info("%d figures checked against %s", sync_figures(), FIGURE_TARGET)
@@ -164,10 +194,17 @@ def main() -> None:
     count = build_latex_archive(latex_out)
     LOGGER.info("%s: %d files, %.1f MB", latex_out.name, count, latex_out.stat().st_size / 1e6)
 
+    # The artifact archive stays lean; the weights get an archive of their own.
     artifacts_out = resolve("7_report/submission_artifacts.zip")
-    count = build_artifact_archive(artifacts_out, args.with_checkpoints)
+    count = build_artifact_archive(artifacts_out, allow_checkpoints=False)
     LOGGER.info("%s: %d files, %.1f MB", artifacts_out.name, count,
                 artifacts_out.stat().st_size / 1e6)
+
+    if args.with_checkpoints:
+        weights_out = resolve("7_report/trained_weights.zip")
+        count = build_weights_archive(weights_out)
+        LOGGER.info("%s: %d files, %.1f MB", weights_out.name, count,
+                    weights_out.stat().st_size / 1e6)
 
 
 if __name__ == "__main__":

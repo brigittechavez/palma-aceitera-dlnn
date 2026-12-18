@@ -26,3 +26,7 @@
 14:31:15 | INFO | (2/4) abl_architecture, seed 123
 14:41:18 | INFO | (2/4) abl_architecture, seed 123 -> exit 0 in 603 s
 14:41:18 | INFO | (3/4) abl_no_class_weights, seed 123
+14:49:59 | INFO | (3/4) abl_no_class_weights, seed 123 -> exit 0 in 521 s
+14:49:59 | INFO | (4/4) abl_minimal_aug, seed 123
+15:06:06 | INFO | (4/4) abl_minimal_aug, seed 123 -> exit 0 in 967 s
+15:06:06 | INFO | All 4 runs completed.

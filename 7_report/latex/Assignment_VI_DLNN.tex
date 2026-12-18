@@ -137,14 +137,15 @@ scripts in \texttt{2\_code/scripts/}.
 
 \textbf{Random seeds.} 42 is the reference seed, set before building every model and before
 every split, so that differences between models come from the parameter under study. Because
-a single seed proved insufficient to support the ablation conclusions, the configurations that
-those conclusions depend on were retrained under seed 7, and the spread between seeds is
-reported rather than hidden.
+a single seed proved insufficient to support the ablation conclusions, every configuration was
+retrained under seeds 7 and 123 as well --- fifteen runs in all --- and the spread between
+seeds is reported rather than hidden. Every single-number result in this report comes from
+seed 42, including the places where that seed is the unlucky one.
 
 \textbf{Reproducibility.}
 \begin{itemize}[nosep]
   \item GitHub repository: \url{https://github.com/brigittechavez/palma-aceitera-dlnn}
-  \item Google Colab notebook: \texttt{COMPLETE WITH LINK BEFORE SUBMITTING}
+  \item Training notebook: \texttt{3\_notebooks/oil\_palm\_detection.ipynb}, which opens in Google Colab directly from the repository above
 \end{itemize}
 
 \textbf{A note on scikit-learn.} The Windows Application Control policy of the laboratory
@@ -325,23 +326,34 @@ No hue jitter is applied (\texttt{hue} $= 0$): vegetation colour is part of the 
 Figure~\ref{fig:aug} shows the same tile under eight realisations of the training pipeline.
 
 \begin{table}[htbp]\centering
-\caption{DataLoader throughput (training split, strong augmentation). Measured, not assumed.}
-\begin{tabular}{lccc}
+\caption{DataLoader throughput on the training split, measured for both augmentation
+pipelines on an otherwise idle machine. Source:
+\texttt{dataloader\_throughput\_\{minimal,strong\}.csv}.}
+\begin{tabular}{lcccc}
 \toprule
-\textbf{Configuration} & \textbf{samples/s} & \textbf{Speedup} & \textbf{Chosen} \\
+ & \multicolumn{2}{c}{\textbf{Minimal (baseline)}} & \multicolumn{2}{c}{\textbf{Strong (tuned)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Configuration} & \textbf{samples/s} & \textbf{Speedup} & \textbf{samples/s} & \textbf{Speedup} \\
 \midrule
-\texttt{num\_workers}=0 & 456.5 & 1.00$\times$ & \\
-\texttt{num\_workers}=4, \texttt{pin\_memory}=True & 926.1 & 2.03$\times$ & $\checkmark$ \\
-\texttt{num\_workers}=8, \texttt{pin\_memory}=False & 1010.9 & 2.21$\times$ & \\
+\texttt{num\_workers}=0 & 633.7 & 1.00$\times$ & 371.5 & 1.00$\times$ \\
+\texttt{num\_workers}=4, \texttt{pin\_memory}=True & \textbf{948.5} & 1.50$\times$ & \textbf{1005.7} & 2.71$\times$ \\
+\texttt{num\_workers}=8, \texttt{pin\_memory}=True & 1429.3 & 2.26$\times$ & 1108.9 & 2.99$\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Eight workers give slightly more throughput in isolation, but the training script holds
-three loaders at once, and eight persistent workers on each exhausted the memory of this
-machine before the GPU was ever saturated. Validation and test loaders therefore use two
-workers and no persistence, which is why \texttt{num\_workers}=4 was chosen for training
-rather than the nominally faster 8.
+Workers help the strong pipeline far more than the minimal one (2.71$\times$ against
+1.50$\times$), which is what one would expect: there is more per-image work to parallelise.
+Without workers the strong pipeline is the slower of the two by a wide margin (371.5 against
+633.7 samples/s); with four workers it is the faster, because the augmentation cost has been
+moved off the main process entirely and the GPU is then the limit for both.
+
+Eight workers are faster still when one loader is measured in isolation, and that is the
+number a benchmark alone would choose. It is not the number this pipeline can use: the
+training script holds three loaders at once, and eight persistent workers on each exhausted
+the memory of this machine before the GPU was ever saturated. Validation and test loaders
+therefore use two workers and no persistence, and training uses four --- a configuration
+chosen against the constraint rather than against the benchmark.
 
 \subsubsection{Baseline versus tuned model}
 
@@ -394,6 +406,7 @@ Regularisation strategy & None & Label smoothing 0.05, dropout 0.3,
 weight decay $10^{-2}$, class weights \\
 Epochs run (best epoch) & 11 (5) & 10 (4) \\
 Training time (s) & 565 & 629 \\
+DataLoader throughput (samples/s) & 948.5 & 1005.7 \\
 Checkpoint file size (MB) & 42.72 & \textbf{16.83} \\
 Decision threshold (from validation) & 0.392 & 0.748 \\
 \midrule
@@ -432,8 +445,8 @@ The baseline and the tuned model differ in eight variables at once: architecture
 head, augmentation, class weights, label smoothing, optimiser and scheduler. That comparison
 shows \emph{that} the tuned model is better; it cannot show \emph{why}. Three further runs were
 trained, each changing a single variable, so the contribution of each decision can be read
-directly (Table~\ref{tab:abl}). Each was trained under two seeds, which turned out to be
-essential: without the second seed two of the three conclusions would have been artefacts.
+directly (Table~\ref{tab:abl}). Each was trained under three seeds, which turned out to be
+essential: under one seed alone, two of the three conclusions would have been artefacts.
 
 \paragraph{A note on when these runs were added.} Unlike every other experiment in this
 report, the ablations were not pre-registered in \texttt{7\_report/predictions.md}: they were added
@@ -445,46 +458,145 @@ it should be weighed accordingly.
 
 \begin{table}[htbp]\centering
 \small
-\begin{tabular}{llccl}
+\begin{tabular}{p{2.9cm}p{4.0cm}ccccc}
 \toprule
-\textbf{Run} & \textbf{Single change} & \textbf{Seed 42} & \textbf{Seed 7} & \textbf{Effect isolated (pp)} \\
+\textbf{Run} & \textbf{Single change} & \textbf{Seed 42} & \textbf{Seed 7} & \textbf{Seed 123} & \textbf{Mean} & \textbf{SD} \\
 \midrule
-Baseline & ResNet-18 frozen, minimal recipe & 0.9195 & 0.9188 & reference \\
-\texttt{abl\_architecture} & baseline recipe, EfficientNet-B0 & 0.8960 & 0.9023 & architecture: $-2.35$ / $-1.64$ \\
-\texttt{abl\_no\_class\_weights} & tuned without class weights & 0.9444 & 0.9472 & class weights: $-0.68$ / $+0.34$ \\
-\texttt{abl\_minimal\_aug} & tuned with minimal augmentation & 0.9496 & 0.9451 & augmentations: $-1.20$ / $+0.55$ \\
+Baseline & ResNet-18 frozen, minimal recipe & 0.9195 & 0.9188 & 0.9183 & 0.9189 & 0.0006 \\
+\texttt{abl\_architecture} & baseline recipe, EfficientNet-B0 & 0.8960 & 0.9023 & 0.9051 & 0.9012 & 0.0047 \\
+\texttt{abl\_no\_class\_weights} & tuned without class weights & 0.9444 & 0.9472 & 0.9496 & 0.9471 & 0.0026 \\
+\texttt{abl\_minimal\_aug} & tuned with minimal augmentation & 0.9496 & 0.9451 & 0.9428 & 0.9459 & 0.0035 \\
 \midrule
-Tuned & the submitted configuration & 0.9376 & \textbf{0.9506} & --- \\
+Tuned & the submitted configuration & 0.9376 & \textbf{0.9506} & 0.9479 & \textbf{0.9454} & 0.0069 \\
 \bottomrule
 \end{tabular}
-\caption{Ablation study, test $F_1$ of the positive class. Each run changes exactly one
-variable with respect to the configuration named in the second column; every other setting
-and the split are identical. The last column gives the effect of the isolated component
-under each seed: architecture against the baseline, the other two against the tuned model.}
+\caption{Ablation study, test $F_1$ of the positive class, under three seeds. Each run changes
+exactly one variable with respect to the configuration named in the second column; every other
+setting and the split are identical. The standard deviation is the sample standard deviation
+over the three seeds and is the scale against which every difference below is judged.}
 \label{tab:abl}
 \end{table}
 
 \paragraph{Result 1: the architecture is not the source of the gain, and acts against it.}
 The expectation was wrong, and wrong in sign. With a frozen backbone and the same recipe,
-EfficientNet-B0 scores \emph{below} ResNet-18 under both seeds: $-2.35$ and $-1.64$ points.
-The effect is consistent in sign and comparable in size, so it is a property of the
-comparison and not of the draw.
+EfficientNet-B0 scores \emph{below} ResNet-18 under all three seeds: 0.9012 on average against
+0.9189, a gap of 1.77 points. The two distributions do not overlap --- the best of the three
+EfficientNet-B0 runs (0.9051) is below the worst ResNet-18 run (0.9183) --- so the effect is a
+property of the comparison and not of the draw.
 
-\paragraph{Result 2: two of the three effects do not survive a second seed.} Class weights and
-the custom augmentations each change sign between the two seeds ($-0.68$ against $+0.34$, and
-$-1.20$ against $+0.55$). Under seed 42 both ablations in fact \emph{beat} the submitted
-configuration. The honest reading is that both effects are smaller than the run-to-run
-variation of this pipeline, and that no claim about their contribution is supported by this
-evidence. Had only one seed been trained --- as the first version of this study did --- the
-report would have assigned those decisions a confident contribution of over a point, with
-the sign decided by which seed happened to be used.
+\paragraph{Result 2: two of the three effects are indistinguishable from noise.} Removing the
+class weights moves $F_1$ by $+0.68$, $-0.34$ and $+0.18$ points under the three seeds; removing
+the custom augmentations, by $+1.20$, $-0.55$ and $-0.50$. Both change sign across seeds, and
+both averages ($+0.17$ and $+0.05$ points) are far smaller than the tuned model's own
+seed-to-seed standard deviation of 0.0069. Stated plainly: on this dataset neither the class
+weights nor the custom augmentations measurably improve the positive-class $F_1$, and their
+mean effect is if anything marginally positive when removed. Had only seed 42 been trained ---
+as the first version of this study did --- the report would have credited those two decisions
+with a confident contribution of over a point each, with the sign decided by which seed
+happened to be used.
 
-\paragraph{What is left.} Between \texttt{abl\_architecture} and the tuned model there are
-4.16 points under seed 42 and 4.83 under seed 7, and they cannot be attributed to the
-architecture, to the class weights or to the augmentations. What remains is unfreezing the
-backbone. EfficientNet-B0 is still the right choice for deployment --- fully trained it
-performs better and its checkpoint is 2.5 times smaller --- but not because the architecture
-is intrinsically stronger on this task.
+\paragraph{What is left.} Between \texttt{abl\_architecture} and the tuned model there are 4.42
+points on average, and they cannot be attributed to the architecture, to the class weights or to
+the augmentations. What remains is unfreezing the backbone, together with the MLP head and the
+optimiser and scheduler changes that accompany it, which were not isolated separately.
+EfficientNet-B0 is still the right choice for deployment --- fully trained it performs better
+and its checkpoint is 2.5 times smaller --- but not because the architecture is intrinsically
+stronger on this task.
+
+\paragraph{A consequence for the headline number.} Seed 42 is the reference seed, and it
+happens to be the \emph{worst} of the three for the tuned model (0.9376 against a mean of
+0.9454). Every single-number result reported elsewhere in this document comes from that seed,
+so those numbers are, if anything, pessimistic. They are kept rather than replaced by the mean
+because the rest of the report --- the ONNX parity, the Grad-CAM analysis, the service, the
+quantization --- is built on that one checkpoint, and reporting a mean here while every other
+section describes seed 42 would be worse than reporting a slightly unlucky draw.
+
+
+\subsubsection{How large are these differences really?}
+\label{sec:stats}
+
+Reporting a difference in $F_1$ without reporting its uncertainty invites the reader to treat
+the fourth decimal as meaningful. Two sources of variation are therefore quantified separately,
+because they answer different questions.
+
+\textbf{Variation between seeds} is the spread of the training procedure: the same
+configuration, the same split, a different initialisation, a different augmentation draw and a
+different batch order. It is measured directly, from the three runs of each configuration
+(Figure~\ref{fig:seeds}).
+
+\textbf{Variation within one test set} is the spread of the \emph{measurement}: how much the
+reported number would move if the 2963 test tiles had been a different sample from the same
+population. It is estimated by a paired bootstrap over the test set, 2000 resamples, applied to
+a fixed pair of checkpoints so that both models are always scored on the same resampled tiles.
+McNemar's exact test is reported alongside it, because it asks the narrower and more direct
+question: among the tiles where the two models disagree, is the split between them more lopsided
+than chance would give?
+
+\begin{table}[htbp]\centering
+\small
+\begin{tabular}{p{4.3cm}p{2.3cm}p{3.2cm}cc}
+\toprule
+\textbf{Comparison} & \textbf{Factor} & \textbf{$\Delta F_1$ (95\% CI)} & \textbf{Disagreements} & \textbf{McNemar $p$} \\
+\midrule
+baseline $\rightarrow$ tuned & whole recipe & $+0.0181$ $[-0.0040, +0.0414]$ & 21 / 32 & 0.169 \\
+baseline $\rightarrow$ \texttt{abl\_architecture} & architecture & $-0.0235$ $[-0.0440, -0.0014]$ & 34 / 18 & \textbf{0.036} \\
+\texttt{abl\_no\_class\_weights} $\rightarrow$ tuned & class weights & $-0.0068$ $[-0.0250, +0.0111]$ & 20 / 16 & 0.618 \\
+\texttt{abl\_minimal\_aug} $\rightarrow$ tuned & augmentations & $-0.0120$ $[-0.0270, +0.0020]$ & 16 / 8 & 0.152 \\
+\bottomrule
+\end{tabular}
+\caption{Paired comparisons on the reference seed, test split. The interval is a 95\% paired
+bootstrap over the test set (2000 resamples); ``disagreements'' counts the tiles the reference
+gets right and the candidate wrong, then the reverse. Source:
+\texttt{statistical\_analysis.json}.}
+\label{tab:stats}
+\end{table}
+
+\paragraph{The headline improvement is not significant on a single pair of checkpoints.}
+On seed 42 the tuned model beats the baseline by 1.81 points of $F_1$, but the 95\% interval
+runs from $-0.40$ to $+4.14$ and McNemar gives $p = 0.169$: of the 53 tiles the two models
+disagree on, the tuned model wins 32 and loses 21, which is the kind of margin a coin can
+produce. This is uncomfortable to report and it is reported anyway.
+
+The picture across seeds is different, and the two must not be confused. The baseline's three
+runs land at 0.9195, 0.9188 and 0.9183 --- a standard deviation of 0.0006 --- while the tuned
+model's land at 0.9376, 0.9506 and 0.9479. The two sets do not overlap: the best baseline run
+is below the worst tuned run, and the means differ by 2.65 points. The reconciliation is that
+seed 42 is the tuned model's worst draw, and the paired test can only ever compare the two
+checkpoints it is given. A single checkpoint pair cannot establish the improvement; three
+independent pairs, all pointing the same way, make a considerably stronger case than the
+$p$-value of any one of them suggests.
+
+\paragraph{The one comparison that does reach significance is the one that refutes our
+expectation.} Replacing ResNet-18 with EfficientNet-B0 under the frozen recipe costs 2.35
+points, with an interval that excludes zero and $p = 0.036$. The architecture we expected to
+carry the gain is the only factor whose effect the data establish, and its sign is negative.
+
+\paragraph{Calibration: the probabilities mean less than they appear to.} The tuned model's
+expected calibration error is 0.166 --- it is badly miscalibrated, and its reported
+confidences cannot be read as probabilities. The cause is the class weighting: penalising
+minority-class errors eight times more inflates the scores it assigns to the positive class,
+which is the same mechanism that pushes the optimal threshold to 0.748 rather than 0.5. A
+single temperature fitted on validation~\cite{temp} ($T = 0.273$) brings the error down to 0.008 and the
+Brier score from 0.043 to 0.014 without touching the ranking, and therefore without changing
+$F_1$, PR-AUC or any other threshold-free metric. The baseline, trained without class weights,
+starts at 0.010 and barely moves. For the use case in Section~\ref{sec:setup} --- ranking tiles
+for an analyst to review --- the ranking is what matters and calibration is optional; a system
+that reported a probability to a user would need the temperature step.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.85\textwidth]{figures/seed_variability.png}
+\caption{Test $F_1$ of each configuration under three seeds: individual runs as points, mean
+and standard deviation as bars. The baseline and \texttt{abl\_architecture} separate cleanly;
+the tuned model and the two ablations that remove one of its components do not.}
+\label{fig:seeds}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/reliability_diagram.png}
+\caption{Reliability before and after temperature scaling. A perfectly calibrated model lies on
+the diagonal.}
+\label{fig:calib}
+\end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{figures/training_curves.png}
@@ -692,8 +804,10 @@ sampled across outcomes, has been prepared for independent visual inspection.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{figures/gradcam_cases_tuned.png}
-\caption{Grad-CAM for the cases the brief requires: two high-confidence true positives
-(top) and four failures --- two false negatives and two false positives --- below them.}
+\caption{Grad-CAM for the cases the brief requires, one case per column: two
+high-confidence true positives, then two false negatives, then two false positives. In each
+column the input tile is above and the heat-map overlay below, where red marks the regions
+that raise the \texttt{oil\_palm} logit.}
 \label{fig:gradcam}
 \end{figure}
 
@@ -1227,12 +1341,112 @@ be to accept those 7.7 points but to try to recover them: calibrating with more 
 quantization-aware training.
 
 % ==================== VERIFICATION ====================
+\section{Beyond the brief: does this model transfer to another continent?}
+\label{sec:crossdomain}
+
+Nothing in the assignment asks for this section. It is included because the question a
+deployment would actually face is not how the model scores on held-out Borneo tiles, but
+whether it is of any use somewhere else --- and because that question has an answer here that
+the in-domain numbers actively mislead about.
+
+The honest difficulty is that ``it works worse in Peru'' confounds at least three changes at
+once: a coarser sensor, a different radiometry, and a different place. They are separated by
+evaluating a chain in which each step adds exactly one factor to the previous one. Labels for
+the Sentinel-2 sets come from the Global Oil Palm Layer for 2019~\cite{descals}, an
+independently published map, not from this project's annotators; a Borneo control region with
+the \emph{same} sensor and the \emph{same} label source separates the sensor change from the
+geographic one.
+
+\begin{table}[htbp]\centering
+\small
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Step} & \textbf{Evaluation set} & \textbf{Sensor} & \textbf{Res.} & \textbf{ROC-AUC (95\% CI)} & \textbf{Recall} & \textbf{$F_1$} \\
+\midrule
+D0 & WiDS test split      & Planet     & 3 m  & 0.998 [0.996, 0.999] & 0.933 & 0.9376 \\
+D1 & WiDS test, degraded  & Planet     & 10 m & 0.981 [0.971, 0.989] & 0.742 & 0.8434 \\
+D2 & Borneo control       & Sentinel-2 & 10 m & 0.765 [0.727, 0.804] & 0.333 & 0.4902 \\
+D3 & Peruvian Amazon      & Sentinel-2 & 10 m & 0.843 [0.812, 0.875] & 0.207 & 0.3416 \\
+\bottomrule
+\end{tabular}
+\caption{Zero-shot transfer, decomposed. D0$\rightarrow$D1 isolates ground resolution,
+D1$\rightarrow$D2 the sensor and the label source, D2$\rightarrow$D3 the geography alone,
+because D2 and D3 share sensor, resolution, processing and labels. D0 and D1 have 11\%
+positives; D2 and D3 are balanced by construction, which is why ROC-AUC is the metric compared
+across the chain. Source: \texttt{crossdomain\_results.json}.}
+\label{tab:shift}
+\end{table}
+
+\paragraph{The geography is not the problem; the sensor is.} Degrading the Planet tiles from
+3 to 10 metres costs almost nothing in ranking quality (0.998 $\rightarrow$ 0.981). Moving to
+real Sentinel-2 imagery over the \emph{same} region costs 0.216 of ROC-AUC --- by far the
+largest single step. And then moving from Borneo to the Peruvian Amazon does not cost anything
+at all: it \emph{gains} 0.078. Whatever makes Sentinel-2 hard for this model, Peru is not
+harder than Borneo once the sensor is held fixed. The intuition the project started with ---
+that a different continent would be the obstacle --- is the opposite of what the measurement
+says.
+
+\paragraph{The ranking survives; the threshold does not.} The $F_1$ column collapses far faster
+than ROC-AUC, and the reason is visible in the recall and precision: on the Peruvian set
+precision is 0.984 while recall is 0.207. The model is not guessing --- when it fires it is
+almost always right --- it has simply become extremely reluctant to fire, because a decision
+threshold of 0.748 fitted on Planet imagery is far too high for the probability distribution
+Sentinel-2 produces. On a spatially held-out subset of Peruvian tiles, refitting nothing but
+the threshold moves $F_1$ from 0.305 to 0.758 at an unchanged ROC-AUC of 0.859. A practitioner
+reading only $F_1$ would conclude the model is useless abroad; the same model, with one scalar
+re-estimated, recovers most of its value.
+
+\begin{table}[htbp]\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+\textbf{Adaptation on held-out Peruvian tiles} & \textbf{ROC-AUC} & \textbf{$F_1$} & \textbf{Labels needed} \\
+\midrule
+Zero-shot, source threshold            & 0.859 & 0.305 & none \\
+Zero-shot, threshold refitted locally  & 0.859 & \textbf{0.758} & a handful \\
+Colour standardisation to source statistics & 0.733 & 0.305 & none \\
+Few-shot fine-tuning, $k = 32$         & 0.942 $\pm$ 0.023 & 0.829 $\pm$ 0.031 & 32 \\
+Few-shot fine-tuning, $k = 128$        & \textbf{0.970 $\pm$ 0.004} & \textbf{0.902 $\pm$ 0.006} & 128 \\
+\bottomrule
+\end{tabular}
+\caption{Adaptation strategies, evaluated on five Peruvian map tiles never used for
+adaptation (311 patches, spatially disjoint from the four adaptation tiles, so neighbouring
+patches cannot leak between them). Few-shot figures are the mean and standard deviation over
+three random draws.}
+\label{tab:adapt}
+\end{table}
+
+\paragraph{Colour standardisation makes it worse, which is worth saying.} Matching the target
+imagery's channel statistics to the training distribution is the cheapest domain-adaptation
+trick available and requires no labels. It was registered in advance as expected to help by
+0.02 to 0.08 ROC-AUC. It \emph{hurt}, by 0.126. The plausible reading is that the colour
+statistics of Sentinel-2 composites carry real signal about vegetation, and normalising them
+away destroys more information than the domain gap it closes --- but that is a hypothesis,
+and the only thing established here is that the trick does not work on this pair of domains.
+
+\paragraph{What 128 labels buy.} Fine-tuning on 128 labelled Peruvian patches reaches ROC-AUC
+0.970 and $F_1$ 0.902 --- within striking distance of in-domain performance, from an
+annotation effort of a single afternoon. Combined with the threshold result, the practical
+conclusion is that this model is a reasonable starting point for a new region and a poor
+finished product for one: it transfers its notion of what a plantation looks like, and almost
+nothing about where to draw the line.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{figures/probability_map_peru_amazon.png}
+\caption{Predicted probability over a grid of Peruvian Amazon cells, with the reference map of
+Descals et al.~\cite{descals} for comparison. The spatial view shows the same behaviour the
+table reports: where the model fires it is almost always on real plantation, and it fires on
+far too few of them.}
+\label{fig:pmap}
+\end{figure}
+
 \section{Code summary}
 \label{sec:code}
 
 The repository is organised so that every stage is a module with one responsibility, and every
 script is a thin entry point over those modules. Configuration lives in a single YAML file:
-no hyperparameter, path or threshold is written in the source.
+no hyperparameter, path or threshold is written in the source. Every path in this section is
+relative to \texttt{2\_code/}.
 
 \begin{table}[htbp]\centering
 \small
@@ -1353,18 +1567,21 @@ greyscale and RGBA handling \\
 \section{Limitations}
 
 \begin{enumerate}[nosep]
-  \item Geographic domain. Trained only on Borneo. Applying it to the Peruvian Amazon
-  is a domain shift (different sensor, date, surrounding vegetation and parcel size).
+  \item Sensor domain, not geographic domain. Section~\ref{sec:crossdomain} measures this
+  rather than assuming it: moving to a different continent costs nothing once the sensor is
+  held fixed, while moving from Planet to Sentinel-2 costs 0.216 of ROC-AUC. The model is
+  specific to its sensor, and its decision threshold does not transfer at all.
   \item No ``none of the above''. Given a non-satellite image, the softmax splits
   probability between the two known classes. Mitigated by flagging low confidence, not solved.
   \item Label noise. 16.8\% of labels have \texttt{score} $< 1$ and 11 groups of
   near-identical images carry contradictory labels, which caps the achievable ceiling.
   \item Explanation resolution. Grad-CAM operates on an $8\times8$ map: it points at
   regions of $32\times32$ pixels, not at pixels.
-  \item Single split and partial seed coverage. There is no cross-validation. The
-  configurations behind the ablation conclusions were trained under two seeds, which was
-  enough to show that two of three effects are not separable from run-to-run noise, but the
-  third seed of the planned matrix has not been executed.
+  \item Single split. There is no cross-validation: every run uses the same grouped split,
+  so the seed varies the initialisation, the augmentation draws and the batch order, but never
+  which images are held out. Three seeds bound the run-to-run variation of the \emph{training
+  procedure}; they say nothing about how much of the result depends on this particular
+  partition of 19\,775 images.
   \item Measurement environment. A laptop, not an isolated rig; absolute latencies vary
   up to 2$\times$ between runs.
 \end{enumerate}
@@ -1401,12 +1618,13 @@ In short: the ONNX export is a free improvement and quantization is not. Even so
 $\sim$13 ms per image without a GPU put inference within reach of modest hardware, which is the
 condition for a monitoring system to actually be used in the countries where the problem occurs.
 
-\textbf{Next steps}, by expected value: (1) evaluate on Peruvian Amazon imagery at comparable
-ground resolution to quantify the domain shift; (2) retrain filtering by \texttt{score} $= 1.0$
+\textbf{Next steps}, by expected value: (1) retrain on Sentinel-2 imagery directly, since
+Section~\ref{sec:crossdomain} shows the sensor and not the region is what the model fails to
+cross; (2) retrain filtering by \texttt{score} $= 1.0$
 to separate the ceiling imposed by label noise from the one imposed by the model; (3) attempt to
 recover the 7.7 points lost to static quantization via percentile calibration or
-quantization-aware training; (4) complete the third seed of the experiment matrix, so that
-the ablation effects can be bounded rather than only shown to be unstable.
+quantization-aware training; (4) repeat the experiment matrix over several splits rather than
+several seeds, which is the variation the current design cannot see.
 
 \begin{thebibliography}{9}
 \bibitem{gradcam} Selvaraju, R. R. et al. (2017). \textit{Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization}. ICCV.
@@ -1414,6 +1632,8 @@ the ablation effects can be bounded rather than only shown to be unstable.
 \bibitem{resnet} He, K. et al. (2016). \textit{Deep Residual Learning for Image Recognition}. CVPR.
 \bibitem{quant} Jacob, B. et al. (2018). \textit{Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference}. CVPR.
 \bibitem{wids} WiDS Datathon 2019, Kaggle. Planet satellite imagery; annotation by Figure Eight.
+\bibitem{descals} Descals, A. et al. (2021). \textit{High-resolution global map of smallholder and industrial closed-canopy oil palm plantations}. Earth System Science Data 13(3), 1211--1231.
+\bibitem{temp} Guo, C. et al. (2017). \textit{On Calibration of Modern Neural Networks}. ICML.
 \end{thebibliography}
 
 \end{document}

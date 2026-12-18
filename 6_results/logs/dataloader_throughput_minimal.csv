@@ -1,0 +1,8 @@
+num_workers,pin_memory,augment,samples_per_sec,batches,elapsed_s
+0,False,minimal,633.7,60,6.06
+2,False,minimal,583.3,60,6.58
+2,True,minimal,560.2,60,6.85
+4,False,minimal,902.3,60,4.26
+4,True,minimal,948.5,60,4.05
+8,False,minimal,1242.6,60,3.09
+8,True,minimal,1429.3,60,2.69

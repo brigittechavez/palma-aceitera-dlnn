@@ -1,9 +1,10 @@
 """Build the presentation deck from the results notebook.
 
 ``nbconvert --to slides`` produces a reveal.js deck whose stylesheets are fetched from a
-CDN at display time. A defence is a bad place to discover that the room has no network, so
-this script fetches those stylesheets once and inlines them, leaving a single HTML file
-that renders identically offline.
+CDN at display time, and which also loads MathJax, jQuery and require.js from one. A
+defence is a bad place to discover that the room has no network, so this script inlines
+the stylesheets and removes the three scripts, which this deck does not use: it carries no
+LaTeX math and no widgets. The result is a single HTML file with no remote reference.
 
 The deck is therefore not written by hand: every slide is a cell of
 ``3_notebooks/results_report.ipynb``, and every number on it was read from an artifact when
@@ -31,6 +32,10 @@ OUTPUT = "6_results/results_report.slides.html"
 
 #: Remote stylesheets reveal.js pulls in, matched in the generated HTML.
 STYLESHEET = re.compile(r'<link[^>]*href="(https://[^"]+\.css)"[^>]*>')
+
+#: Remote scripts nbconvert adds for MathJax, jQuery and require.js. The deck carries no
+#: LaTeX math and no widgets, so these only cost a network round trip at display time.
+REMOTE_SCRIPT = re.compile(r'<script[^>]*src="https?://[^"]+"[^>]*>\s*</script>')
 
 
 def convert(theme: str) -> None:
@@ -70,6 +75,17 @@ def inline_stylesheets(html: str) -> tuple[str, int]:
     return STYLESHEET.sub(fetch, html), inlined
 
 
+def drop_remote_scripts(html: str) -> tuple[str, int]:
+    """Remove the CDN scripts the deck does not use.
+
+    Verified before removing: no markdown cell contains LaTeX math and no cell emits an
+    ipywidget, so MathJax, jQuery and require.js have nothing to do here. Removing them is
+    what makes the file render with no network at all.
+    """
+    html, removed = REMOTE_SCRIPT.subn("", html)
+    return html, removed
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the slide deck from the results notebook")
     parser.add_argument("--theme", default="simple", help="reveal.js theme (default: simple)")
@@ -82,8 +98,12 @@ def main() -> None:
     html = out.read_text(encoding="utf-8")
     if not args.keep_remote:
         html, inlined = inline_stylesheets(html)
+        html, removed = drop_remote_scripts(html)
         out.write_text(html, encoding="utf-8")
-        LOGGER.info("%d stylesheet(s) inlined", inlined)
+        LOGGER.info("%d stylesheet(s) inlined, %d unused CDN script(s) removed",
+                    inlined, removed)
+        remaining = len(re.findall(r'(?:src|href)="https?://', html))
+        LOGGER.info("remaining remote references: %d", remaining)
     LOGGER.info("%s written (%.1f MB)", out, out.stat().st_size / 1e6)
 
 

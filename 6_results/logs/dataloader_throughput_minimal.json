@@ -1,0 +1,71 @@
+{
+  "hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "results": [
+    {
+      "num_workers": 0,
+      "pin_memory": false,
+      "augment": "minimal",
+      "samples_per_sec": 633.7,
+      "batches": 60,
+      "elapsed_s": 6.06
+    },
+    {
+      "num_workers": 2,
+      "pin_memory": false,
+      "augment": "minimal",
+      "samples_per_sec": 583.3,
+      "batches": 60,
+      "elapsed_s": 6.58
+    },
+    {
+      "num_workers": 2,
+      "pin_memory": true,
+      "augment": "minimal",
+      "samples_per_sec": 560.2,
+      "batches": 60,
+      "elapsed_s": 6.85
+    },
+    {
+      "num_workers": 4,
+      "pin_memory": false,
+      "augment": "minimal",
+      "samples_per_sec": 902.3,
+      "batches": 60,
+      "elapsed_s": 4.26
+    },
+    {
+      "num_workers": 4,
+      "pin_memory": true,
+      "augment": "minimal",
+      "samples_per_sec": 948.5,
+      "batches": 60,
+      "elapsed_s": 4.05
+    },
+    {
+      "num_workers": 8,
+      "pin_memory": false,
+      "augment": "minimal",
+      "samples_per_sec": 1242.6,
+      "batches": 60,
+      "elapsed_s": 3.09
+    },
+    {
+      "num_workers": 8,
+      "pin_memory": true,
+      "augment": "minimal",
+      "samples_per_sec": 1429.3,
+      "batches": 60,
+      "elapsed_s": 2.69
+    }
+  ],
+  "batch_size": 64
+}

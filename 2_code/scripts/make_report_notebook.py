@@ -24,6 +24,7 @@ LOGGER = get_logger(__name__)
 
 HEADER = '''import ast
 import json
+import statistics
 import sys
 from pathlib import Path
 
@@ -148,13 +149,56 @@ seeds = {"": 42, "_seed7": 7, "_seed123": 123}
 rows = []
 for run in runs:
     row = {"run": run}
+    values = []
     for suffix, seed in seeds.items():
         data = load(f"6_results/logs/{run}{suffix}_results.json")
         metrics = data.get("test_metrics_at_threshold", {})
-        row[f"test F1 (seed {seed})"] = metrics.get("f1_pos")
+        # F1 is recomputed from the integer counts: the stored float carries the
+        # rounding error of the division that produced it.
+        tp, fp, fn = metrics.get("tp"), metrics.get("fp"), metrics.get("fn")
+        f1 = 2 * tp / (2 * tp + fp + fn) if None not in (tp, fp, fn) else None
+        row[f"seed {seed}"] = None if f1 is None else round(f1, 4)
+        if f1 is not None:
+            values.append(f1)
+    row["mean"] = round(statistics.fmean(values), 4) if values else None
+    row["SD"] = round(statistics.stdev(values), 4) if len(values) > 1 else None
     rows.append(row)
-table(rows, "Ablations: each row changes exactly one factor. Several seeds per row, so that "
-            "a difference can be told apart from seed noise")
+table(rows, "Ablations: each row changes exactly one factor, under three seeds. Every "
+            "difference below is judged against the SD column, not against one seed")
+'''
+
+STATISTICS = '''stats = load("6_results/logs/statistical_analysis.json")
+
+rows = []
+for item in stats.get("paired_comparisons", []):
+    diff = item.get("f1_pos_diff", {})
+    mcnemar = item.get("mcnemar", {})
+    rows.append({
+        "comparison": f"{item.get('reference')} -> {item.get('candidate')}",
+        "factor": item.get("factor"),
+        "dF1": round(diff.get("diff", float("nan")), 4),
+        "95% CI low": round(diff.get("low", float("nan")), 4),
+        "95% CI high": round(diff.get("high", float("nan")), 4),
+        "ref right / cand right": f"{mcnemar.get('a_right_b_wrong')} / {mcnemar.get('a_wrong_b_right')}",
+        "McNemar p": round(mcnemar.get("p_value", float("nan")), 4),
+    })
+table(rows, f"Paired bootstrap over the test set ({stats.get('n_boot')} resamples) and "
+            "McNemar's exact test, on the reference seed. An interval that spans zero means "
+            "this pair of checkpoints does not establish the difference")
+
+table([{"run": run,
+        "temperature": round(entry.get("temperature", float("nan")), 3),
+        "ECE before": round(entry.get("ece_before", float("nan")), 4),
+        "ECE after": round(entry.get("ece_after", float("nan")), 4),
+        "Brier before": round(entry.get("brier_before", float("nan")), 4),
+        "Brier after": round(entry.get("brier_after", float("nan")), 4)}
+       for run, entry in (stats.get("calibration") or {}).items()],
+      "Temperature scaling, fitted on validation. It changes no ranking, so F1 and the "
+      "AUCs are untouched; it only makes the reported confidences readable as probabilities")
+'''
+
+STATISTICS_FIGS = '''figure("seed_variability.png")
+figure("reliability_diagram.png")
 '''
 
 ONNX = '''verify = load("5_models/onnx/verify_tuned.json")
@@ -217,14 +261,48 @@ table([{"quantity": k, "value": v} for k, v in {
 figure("quantization_pareto.png")
 '''
 
-CROSSDOMAIN = '''pmap = load("6_results/logs/probability_map_peru_amazon.json")
+CROSSDOMAIN = '''cross = load("6_results/logs/crossdomain_results.json")
+chain = cross.get("shift_chain", {}).get("tuned", {})
+
 rows = []
-for variant in ("raw", "colour_standardised"):
-    entry = pmap.get(variant, {})
-    rows.append({"input": variant,
-                 **{k: v for k, v in entry.items() if not isinstance(v, (dict, list))}})
-table(rows, f"Zero-shot transfer to the Peruvian Amazon: {pmap.get('cells')} cells "
-            f"over {pmap.get('map_tiles')} tiles of the reference map")
+for key, label in cross.get("domains", {}).items():
+    entry = chain.get(key, {})
+    auc = entry.get("roc_auc", {})
+    rows.append({"evaluation set": label,
+                 "n": entry.get("n"),
+                 "ROC-AUC": round(auc.get("estimate", float("nan")), 3),
+                 "precision": round(entry.get("precision_pos", float("nan")), 3),
+                 "recall": round(entry.get("recall_pos", float("nan")), 3),
+                 "F1": round(entry.get("f1_pos", float("nan")), 4)})
+table(rows, "Each step adds exactly one factor to the previous one. D1 to D2 changes the "
+            "sensor; D2 to D3 changes only the continent, because both share sensor, "
+            "resolution, processing and label source")
+'''
+
+CROSSDOMAIN_ADAPT = '''cross = load("6_results/logs/crossdomain_results.json")
+adaptation = cross.get("adaptation", {})
+
+rows = []
+for key, label, needed in (
+    ("zero_shot", "zero-shot, source threshold", "none"),
+    ("zero_shot_local_threshold", "zero-shot, threshold refitted locally", "a handful"),
+    ("colour_standardised", "colour standardisation to source statistics", "none"),
+):
+    entry = adaptation.get(key, {})
+    rows.append({"strategy": label,
+                 "ROC-AUC": round(entry.get("roc_auc", {}).get("estimate", float("nan")), 3),
+                 "F1": round(entry.get("f1_pos", float("nan")), 4),
+                 "labels needed": needed})
+for shots, entry in sorted((adaptation.get("few_shot") or {}).items(), key=lambda kv: int(kv[0])):
+    rows.append({"strategy": f"few-shot fine-tuning, k = {shots}",
+                 "ROC-AUC": round(entry.get("roc_auc_mean", float("nan")), 3),
+                 "F1": round(entry.get("f1_pos_mean", float("nan")), 4),
+                 "labels needed": shots})
+table(rows, f"Adaptation, evaluated on {len(adaptation.get('evaluation_tiles', []))} map tiles "
+            "never used for adaptation. Refitting the threshold alone costs no weights and "
+            "recovers most of the loss")
+
+figure("crossdomain_shift_chain.png")
 figure("probability_map_peru_amazon.png")
 '''
 
@@ -253,8 +331,8 @@ CELLS: list[tuple[str, str, str]] = [
     ("slide", "md", "## What the classes look like"),
     ("fragment", "code", DATASET_FIGS),
     ("slide", "md", "## Augmentations written for this problem\n\n"
-                    "Satellite tiles have no canonical orientation, so the full dihedral group "
-                    "$D_4$ applies without interpolation; synthetic haze imitates the thin cloud "
+                    "Satellite tiles have no canonical orientation, so all eight symmetries of the "
+                    "square apply without interpolation; synthetic haze imitates the thin cloud "
                     "that Planet composites carry."),
     ("fragment", "code", AUGMENT),
     ("slide", "md", "## Part A -- baseline versus tuned"),
@@ -265,6 +343,13 @@ CELLS: list[tuple[str, str, str]] = [
                     "gap between them cannot be attributed to any single one. Each ablation "
                     "changes exactly one factor, over several seeds."),
     ("fragment", "code", ABLATIONS),
+    ("slide", "md", "## How large are these differences really?\n\n"
+                    "Two sources of spread, measured separately: between seeds, which is the "
+                    "training procedure, and within one test set, which is the measurement. "
+                    "The headline improvement does not reach significance on a single pair of "
+                    "checkpoints, and that is reported rather than hidden."),
+    ("fragment", "code", STATISTICS),
+    ("subslide", "code", STATISTICS_FIGS),
     ("slide", "md", "## Part B -- export to ONNX and inference engines"),
     ("fragment", "code", ONNX),
     ("slide", "md", "## Part C -- Grad-CAM\n\n"
@@ -279,6 +364,11 @@ CELLS: list[tuple[str, str, str]] = [
                     "A model trained on Borneo at 3 m/px, applied without retraining to the "
                     "Peruvian Amazon at 10 m/px, against an independent published map."),
     ("fragment", "code", CROSSDOMAIN),
+    ("subslide", "md", "### What it takes to make it work there\n\n"
+                       "The ranking transfers; the decision threshold does not. One scalar "
+                       "re-estimated on held-out tiles recovers most of the loss, and 128 "
+                       "labelled patches get close to in-domain performance."),
+    ("fragment", "code", CROSSDOMAIN_ADAPT),
 ]
 
 

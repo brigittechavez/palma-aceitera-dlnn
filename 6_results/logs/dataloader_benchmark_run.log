@@ -1,0 +1,36 @@
+15:07:32 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+15:07:39 | INFO | workers=0 pin=False -> 633.7 samples/s
+15:07:54 | INFO | workers=2 pin=False -> 583.3 samples/s
+15:08:10 | INFO | workers=2 pin=True -> 560.2 samples/s
+15:08:28 | INFO | workers=4 pin=False -> 902.3 samples/s
+15:08:46 | INFO | workers=4 pin=True -> 948.5 samples/s
+15:09:21 | INFO | workers=8 pin=False -> 1242.6 samples/s
+15:09:51 | INFO | workers=8 pin=True -> 1429.3 samples/s
+15:09:52 | INFO | 
+ num_workers  pin_memory augment  samples_per_sec  batches  elapsed_s  speedup_vs_0_workers
+           0       False minimal            633.7       60       6.06                  1.00
+           2       False minimal            583.3       60       6.58                  0.92
+           2        True minimal            560.2       60       6.85                  0.88
+           4       False minimal            902.3       60       4.26                  1.42
+           4        True minimal            948.5       60       4.05                  1.50
+           8       False minimal           1242.6       60       3.09                  1.96
+           8        True minimal           1429.3       60       2.69                  2.26
+15:09:52 | INFO | Written to C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\6_results\logs\dataloader_throughput_minimal.csv
+15:09:57 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+15:10:08 | INFO | workers=0 pin=False -> 371.5 samples/s
+15:10:22 | INFO | workers=2 pin=False -> 585.6 samples/s
+15:10:38 | INFO | workers=2 pin=True -> 571.9 samples/s
+15:10:56 | INFO | workers=4 pin=False -> 1026.5 samples/s
+15:11:13 | INFO | workers=4 pin=True -> 1005.7 samples/s
+15:11:45 | INFO | workers=8 pin=False -> 1026.3 samples/s
+15:12:17 | INFO | workers=8 pin=True -> 1108.9 samples/s
+15:12:17 | INFO | 
+ num_workers  pin_memory augment  samples_per_sec  batches  elapsed_s  speedup_vs_0_workers
+           0       False  strong            371.5       60      10.34                  1.00
+           2       False  strong            585.6       60       6.56                  1.58
+           2        True  strong            571.9       60       6.71                  1.54
+           4       False  strong           1026.5       60       3.74                  2.76
+           4        True  strong           1005.7       60       3.82                  2.71
+           8       False  strong           1026.3       60       3.74                  2.76
+           8        True  strong           1108.9       60       3.46                  2.98
+15:12:17 | INFO | Written to C:\Users\tefhy\Desktop\Deep_Learning\Proyecto_Palma\6_results\logs\dataloader_throughput_strong.csv
