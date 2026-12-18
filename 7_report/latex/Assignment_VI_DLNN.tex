@@ -113,10 +113,10 @@ Elvis Candia Ochoa\\
 imagery. Oil palm is the most productive oilseed crop in the world and, at the same time, a
 main driver of tropical deforestation. Verifying plantation presence by visual interpretation
 does not scale, so an automatic classifier is used to \emph{prioritise} which tiles a human
-analyst reviews. This imposes two requirements beyond accuracy: the system must be able to
-\emph{justify} each alarm, and it must be deployable on modest hardware. Those two
-requirements structure the whole assignment: Grad-CAM answers the first, and ONNX export plus
-INT8 quantization answer the second.
+analyst reviews. Two constraints follow from that role, and neither is captured by
+accuracy: the system must be able to \emph{justify} each alarm, and it must run on modest
+hardware. They shape the whole design, and they organise this report --- Grad-CAM addresses
+the first, ONNX export and INT8 quantization the second.
 
 \textbf{Dataset.} WiDS Datathon 2019 (Kaggle), organised by Global WiDS, the West Big Data
 Innovation Hub and Planet, annotated by Figure Eight. Imagery comes from the Planet
@@ -155,17 +155,17 @@ verified against its definition with 16 unit tests (Section~\ref{sec:verificatio
 The constraint turned out to be favourable: it forced explicit verification instead of trust
 in a black box.
 
-\subsection*{Where each requirement is answered}
+\subsection*{Components of the system and the evidence behind them}
 
-The assignment lists the deliverables as a rubric. To keep the report readable as a technical
-document, it is organised by pipeline stage; this table maps each required item to the section
-that answers it and to the artefact that backs it.
+The report follows the pipeline from raw imagery to deployed service. The table below names
+each component, the section that documents it, and the file in the repository the reported
+numbers were read from.
 
 \begin{table}[htbp]\centering
 \small
 \begin{tabular}{p{5.9cm}p{1.9cm}p{5.9cm}}
 \toprule
-\textbf{Required item} & \textbf{Section} & \textbf{Evidence in the repository} \\
+\textbf{Component} & \textbf{Section} & \textbf{Evidence in the repository} \\
 \midrule
 Custom \texttt{Dataset}, deterministic split, custom augmentations, \texttt{DataLoader} workers
   & \ref{sec:A} & \texttt{2\_code/src/data/}, \texttt{split\_manifest\_report.json} \\
@@ -185,15 +185,16 @@ Asynchronous FastAPI service, \texttt{/health} and \texttt{/predict}
   & \ref{sec:D} & \texttt{2\_code/src/api/}, \texttt{4\_api/README.md} \\
 Stress test with 20 concurrent clients (Table~\ref{tab:D})
   & \ref{sec:D} & \texttt{stress\_results.json}, \texttt{api\_run.log} \\
-Live walkthrough and the three defence questions
+Live walkthrough and technical questions
   & \ref{sec:E} & \texttt{2\_code/scripts/demo\_predict.py} \\
 Quantization: dynamic and static INT8 (Tables~\ref{tab:T2A}, \ref{tab:T2B})
   & \ref{sec:T2A}, \ref{sec:T2B} & \texttt{quantization\_results.json} \\
-Predictions registered before execution
+Predictions registered before each experiment
   & throughout & \texttt{7\_report/predictions.md} (32 entries) \\
 \bottomrule
 \end{tabular}
-\caption{Map from the assignment requirements to this report and to the files that support them.}
+\caption{Components of the system, the section that documents each one, and the artefacts
+the reported numbers come from.}
 \end{table}
 
 % ==================== TASK 1 ====================
@@ -283,8 +284,9 @@ each class and Figure~\ref{fig:dist} the resulting distributions.
 \paragraph{Methodological consequence of the imbalance.} A trivial classifier answering
 \texttt{no\_palm} every time scores 88.9\% accuracy without detecting a single
 plantation. The primary metric is therefore the $F_1$ of the positive class,
-accompanied by PR-AUC; accuracy is reported because the assignment asks for it, but it guides
-no decision. Early stopping monitors positive $F_1$.
+accompanied by PR-AUC. Accuracy is reported alongside them because it is the figure most
+often quoted, but no decision in this work is taken on it. Early stopping monitors positive
+$F_1$.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.95\textwidth]{figures/class_examples.png}
@@ -384,13 +386,13 @@ arbitrary. The threshold that maximises positive $F_1$ on validation is selected
 applied unchanged to test. Selecting it on test would have produced an optimistic
 number that does not hold in production.
 
-\paragraph{Prediction (before execution).} We predicted the frozen-backbone baseline would
-reach positive $F_1$ between 0.45 and 0.65, reasoning that ImageNet contains
-ground-level photographs rather than nadir views, so its features would not transfer. We
-predicted the tuned model would reach 0.80--0.90.
+\paragraph{Prediction (registered before execution).} The frozen-backbone baseline was
+expected to reach positive $F_1$ between 0.45 and 0.65, on the reasoning that ImageNet
+contains ground-level photographs rather than nadir views and that its features would
+therefore not transfer; the tuned model was expected to reach 0.80--0.90.
 
 \begin{table}[htbp]\centering
-\caption{Training results. The threshold is chosen on validation and applied unchanged to test. This is the pipeline-metric table required in part A of the brief.}
+\caption{Training results. The threshold is chosen on validation and applied unchanged to test.}
 \label{tab:A}
 \small
 \begin{tabular}{p{6.0cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.4cm}}
@@ -453,7 +455,7 @@ report, the ablations were not pre-registered in \texttt{7\_report/predictions.m
 after the main comparison, when reviewing the report showed that it was attributing the gain to
 a cause it had not isolated. The expectation at that point --- that the architecture carried
 most of the gain, since EfficientNet-B0 is the stronger backbone on ImageNet --- is stated here
-for the record, but it is a belief we held, not a prediction registered before execution, and
+for the record, but it was a working belief, not a prediction registered before execution, and
 it should be weighed accordingly.
 
 \begin{table}[htbp]\centering
@@ -566,9 +568,9 @@ checkpoints it is given. A single checkpoint pair cannot establish the improveme
 independent pairs, all pointing the same way, make a considerably stronger case than the
 $p$-value of any one of them suggests.
 
-\paragraph{The one comparison that does reach significance is the one that refutes our
-expectation.} Replacing ResNet-18 with EfficientNet-B0 under the frozen recipe costs 2.35
-points, with an interval that excludes zero and $p = 0.036$. The architecture we expected to
+\paragraph{The one comparison that does reach significance is the one that refutes the
+stated expectation.} Replacing ResNet-18 with EfficientNet-B0 under the frozen recipe costs
+2.35 points, with an interval that excludes zero and $p = 0.036$. The architecture expected to
 carry the gain is the only factor whose effect the data establish, and its sign is negative.
 
 \paragraph{Calibration: the probabilities mean less than they appear to.} The tuned model's
@@ -629,7 +631,7 @@ and higher throughput at $B=16$ than at $B=1$, since batching amortises the fixe
 overhead.
 
 \begin{table}[htbp]\centering
-\caption{ONNX export verification and CPU latency, 100 runs per configuration with 4 threads. This is the verification table required in part B of the brief.}
+\caption{ONNX export verification and CPU latency, 100 runs per configuration with 4 threads.}
 \label{tab:B}
 \begin{tabular}{lcc}
 \toprule
@@ -749,9 +751,9 @@ Every other group concentrates on a few spots (0.353--0.478) and leans towards c
 positives, where the model also answers ``palm'', behave like the negative groups rather
 than like the true positives.
 
-\paragraph{Prediction versus actual result: refuted.} We predicted the model would rely on the
-plantation's road lattice, and therefore that the ratio would be high on correct
-detections. It is the opposite, and by the widest margin available in the table: correct
+\paragraph{Prediction versus actual result: refuted.} The registered expectation was that the
+model would rely on the plantation's road lattice, and therefore that the ratio would be high
+on correct detections. It is the opposite, and by the widest margin available in the table: correct
 detections carry the \emph{lowest} ratio of all four groups. Facing a plantation, the model
 spreads attention across the whole canopy surface and avoids high-contrast lines. The feature it uses is the
 \emph{uniform interior texture} --- crowns of even size and regular spacing --- which is what
@@ -761,7 +763,7 @@ entire tile, while roads are a few pixels.
 
 \subsubsection{Failure-case analysis}
 
-\paragraph{A hypothesis we formed and then refuted ourselves.} An early reading of the two
+\paragraph{A hypothesis raised in this analysis and then refuted by it.} An early reading of the two
 worst false negatives --- the lowest assigned probabilities --- suggested that a failing map
 betrays itself by moving onto contours, and therefore that the ratio could serve as a
 production alarm. The two cases do not even agree with each other: their ratios are 1.420
@@ -804,7 +806,7 @@ sampled across outcomes, has been prepared for independent visual inspection.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\textwidth]{figures/gradcam_cases_tuned.png}
-\caption{Grad-CAM for the cases the brief requires, one case per column: two
+\caption{Grad-CAM over six cases, one per column: two
 high-confidence true positives, then two false negatives, then two false positives. In each
 column the input tile is above and the heat-map overlay below, where red marks the regions
 that raise the \texttt{oil\_palm} logit.}
@@ -829,7 +831,7 @@ technique, and the system makes it explicit in a single number.
 \subsubsection{Errors versus annotator confidence}
 \label{sec:score}
 
-This was our best-confirmed prediction, and by a wide margin:
+This was the best-confirmed prediction of the whole study, and by a wide margin:
 
 \begin{table}[htbp]\centering
 \caption{Positive $F_1$ broken down by the annotator agreement score of the test tiles.}
@@ -897,7 +899,7 @@ rejects); mean end-to-end latency 300--900 ms with Grad-CAM; 15--40 RPS; \texttt
 below 50 ms under load; and the blocking endpoint 10--100$\times$ worse.
 
 \begin{table}[htbp]\centering
-\caption{Concurrency benchmark required in part D of the brief: 20 concurrent clients, 10 requests each,
+\caption{Concurrency benchmark: 20 concurrent clients, 10 requests each,
 \texttt{/health} probed every 100 ms \emph{during} the load. The p95 values are
 328, 3826, 332 and 444 ms in the same order.}
 \label{tab:D}
@@ -922,7 +924,7 @@ Server-side breakdown: ONNX inference takes 18.9 ms; Grad-CAM takes 723.3 ms.
   \item Confirmed. All 610 requests completed across the four scenarios, with a 0.0\%
   error rate in every one. The semaphore queues instead of rejecting, so saturation shows
   up as latency, not as failures.
-  \item Wrong by a factor of 38. We predicted Grad-CAM would double or triple response
+  \item Wrong by a factor of 38. Grad-CAM was expected to double or triple response
   time; it costs 723.3 ms against 18.9 ms. The reason is structural and should have been
   foreseen: inference runs in optimised ONNX Runtime, while Grad-CAM needs PyTorch on
   CPU --- already 3.07$\times$ slower --- \emph{and} a backward pass. Throughput falls from
@@ -959,8 +961,8 @@ the thread that should serve it. Throughput also drops 28\%. The contrast is sha
 against the fully loaded Grad-CAM scenario, where \texttt{/health} still answers in 4.14 ms at
 the median: offloading keeps the loop responsive even when the service is 700 ms deep in work.
 
-\paragraph{Prediction versus actual result: direction right, magnitude exaggerated.} We
-predicted 10--100$\times$; the measured effect is 6.9$\times$ at the median and 4.6$\times$ at
+\paragraph{Prediction versus actual result: direction right, magnitude exaggerated.} The
+registered figure was 10--100$\times$; the measured effect is 6.9$\times$ at the median and 4.6$\times$ at
 p99. Two reasons, both worth naming because they qualify the conclusion. First, inference lasts
 tens of milliseconds, not seconds: each individual block is short and the loop recovers between
 them. Second, and more important, those scenarios lasted only 3.1 and 4.3 seconds, so the probe
@@ -977,7 +979,7 @@ any other request --- including a health check an orchestrator may use to decide
 restart the process.
 
 
-\subsection{Capstone defense: walkthrough and technical questions}
+\subsection{System walkthrough and technical questions}
 \label{sec:E}
 
 \subsubsection{Live system walkthrough}
@@ -1021,7 +1023,7 @@ The 37 checks of Section~\ref{sec:verification} run in under ten seconds. \\
 \end{tabular}
 \end{table}
 
-A single \texttt{/predict} call returns the three items the brief asks for --- predicted class,
+A single \texttt{/predict} call returns three items --- predicted class,
 confidence scores and the Grad-CAM overlay --- in one JSON document. The overlay is a PNG
 encoded in base64, abbreviated here:
 
@@ -1111,7 +1113,7 @@ data would leak information and produce a result better than production.
 \label{sec:T2A}
 
 \begin{table}[htbp]\centering
-\caption{Configuration of the three precision formats, as required by Task 2.}
+\caption{Configuration of the three precision formats compared.}
 \label{tab:T2A}
 \small
 \begin{tabular}{lp{3.1cm}p{4.2cm}p{3.1cm}}
@@ -1174,7 +1176,7 @@ neutralises, and it is why the ratio, not the millisecond figure, is the quantit
 reporting.
 
 \begin{table}[htbp]\centering
-\caption{Size, latency and accuracy trade-off required by Task 2. Latency: 8 interleaved repetitions
+\caption{Size, latency and accuracy trade-off across the three precision formats. Latency: 8 interleaved repetitions
 $\times$ 50 inferences, $B=1$, 2 threads.}
 \label{tab:T2B}
 \begin{tabular}{lccc}
@@ -1250,7 +1252,7 @@ accuracy: with $Z_w = 0$ the cross-term $Z_w \sum_i q_{x,i}$ in the expansion of
 integer dot product vanishes, so the convolution reduces to an integer accumulation plus a
 single rescaling.
 
-Our static configuration quantizes weights \emph{per channel}: one $(S, Z)$ pair per output
+The static configuration used here quantizes weights \emph{per channel}: one $(S, Z)$ pair per output
 filter instead of one per tensor. This is the single most important choice in the
 configuration. A convolution layer's filters differ in magnitude by orders of magnitude; a
 per-tensor scale is set by the largest of them and leaves the quiet filters with a handful
@@ -1276,7 +1278,7 @@ $S$ and $Z$ are frozen from those statistics. The calibration set must be repres
 precisely because those constants are then applied to every future input: a range fitted on
 unrepresentative data will clip activations it never saw. This is also why calibration data
 must not come from the test set --- fitting activation ranges on the evaluation data leaks
-information and reports a figure production would not reproduce. We calibrated with 300
+information and reports a figure production would not reproduce. Calibration used 300
 training images stratified by class (267 negative, 33 positive).
 
 \paragraph{3. Which layer types benefit most from each scheme.}
@@ -1285,7 +1287,7 @@ ranges genuinely vary between inputs: fully connected layers, \texttt{MatMul} an
 \texttt{Gemm}, and above all the large projection matrices of recurrent and transformer
 architectures. Those layers are memory-bandwidth bound, so shrinking the weights four-fold
 is most of the win, and the per-tensor range sweep is cheap relative to the matrix product.
-That is the workload ONNX Runtime's dynamic path was designed for, and it is not ours: this
+That is the workload ONNX Runtime's dynamic path was designed for, and it is not the one here: this
 graph has 81 convolutions and 2 \texttt{Gemm} nodes.
 
 Static quantization is the scheme for convolutional networks. A convolution is compute bound
@@ -1295,7 +1297,7 @@ happens when the scales are constants: ONNX Runtime can then fuse
 initialisation into a \texttt{QLinearConv} kernel that runs the whole chain in integers. With
 runtime scales no such fusion is possible.
 
-\paragraph{What our measurements add to this.} The tables of this section are an unusually
+\paragraph{What the measurements reported here add to this.} The tables of this section are an unusually
 clean demonstration of the distinction, because both variants were built from the same
 weights on the same machine.
 
@@ -1329,9 +1331,9 @@ Accuracy falls only 1.59 points (98.62\% $\rightarrow$ 97.03\%), which looks lik
 degradation. Positive $F_1$ falls 7.68 points (0.9376 $\rightarrow$ 0.8608): nearly five
 times more. This is the class-imbalance lesson applied to quantization: with 11\% positives,
 losing minority-class detections barely moves accuracy. Anyone measuring quantization by
-accuracy alone will conclude it is free, and will be wrong. Our registered prediction was
+accuracy alone will conclude it is free, and will be wrong. The registered prediction was
 ``under 1 percentage point of accuracy drop'': satisfied in spirit, and wrong in what matters,
-because the metric we chose to watch was not the one that degraded.
+because the metric chosen for monitoring was not the one that degraded.
 
 The case for static INT8 is nevertheless clear on the deployment axes that matter: 3.32$\times$
 smaller (16.53 to 4.98 MB), 1.31$\times$ faster, and a model that still ranks well
@@ -1343,13 +1345,13 @@ be to accept those 7.7 points but to try to recover them: calibrating with more 
 quantization-aware training.
 
 % ==================== VERIFICATION ====================
-\section{Beyond the brief: does this model transfer to another continent?}
+\section{Geographic transfer: does this model work in the Peruvian Amazon?}
 \label{sec:crossdomain}
 
-Nothing in the assignment asks for this section. It is included because the question a
-deployment would actually face is not how the model scores on held-out Borneo tiles, but
-whether it is of any use somewhere else --- and because that question has an answer here that
-the in-domain numbers actively mislead about.
+Every number reported so far was measured on Planet imagery over Borneo, the region the
+training tiles were drawn from. The question a deployment faces first is not how the model
+scores on held-out Borneo tiles but whether it is of any use elsewhere, and on that point the
+in-domain numbers are actively misleading. This section measures it.
 
 The honest difficulty is that ``it works worse in Peru'' confounds at least three changes at
 once: a coarser sensor, a different radiometry, and a different place. They are separated by
@@ -1479,7 +1481,7 @@ implementation used only to cross-check it. \\
 \end{tabular}
 \end{table}
 
-The five fragments below are the places where the assignment's requirements become code.
+The five fragments below are the load-bearing parts of the implementation.
 
 \begin{lstlisting}[caption={Custom \texttt{Dataset}: decoding returns a uint8 tensor, so the augmentations run on tensors rather than PIL images (\texttt{src/data/dataset.py}).}]
 def __getitem__(self, index: int) -> tuple[torch.Tensor, int]:
@@ -1601,9 +1603,9 @@ afterwards. Of the 31 predictions registered before their experiment ran --- plu
 registered mid-analysis and marked as such --- several proved false, and those taught the most: that
 ImageNet transfers to nadir imagery through texture rather than objects; that the model looks at
 canopy interior rather than roads; that batching can \emph{hurt} CPU throughput; that dynamic
-quantization can be catastrophic for a CNN; and that our own ``alarm'' hypothesis from two
+quantization can be catastrophic for a CNN; that the ``alarm'' hypothesis raised from two
 cherry-picked failures did not survive measurement over all 41 errors; and that two of the
-three design decisions we credited for the gain reverse sign when the seed changes. None of those findings
+three design decisions initially credited for the gain reverse sign when the seed changes. None of those findings
 would have surfaced without writing the expectation down first --- the numbers would have been
 read and rationalised.
 

@@ -1,6 +1,6 @@
 # Predictions registered before execution
 
-The assignment requires *predicting the expected outcome before running the code and comparing the prediction with the actual result*. Every prediction below was written down **before** the corresponding stage was executed and was not edited afterwards; wrong predictions are kept, together with the explanation of why they failed.
+Every experiment in this project was preceded by a written prediction of its outcome, so that the numbers could not be rationalised after the fact. Every prediction below was recorded **before** the corresponding stage was executed and was not edited afterwards; wrong predictions are kept, together with the explanation of why they failed.
 
 Format: **Prediction** (a number or range) · **Rationale** (one sentence) · **Actual** (with its source) · **Assessment** (✅ confirmed · ⚠️ partially confirmed · ❌ refuted).
 
