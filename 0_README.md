@@ -101,8 +101,8 @@ runs inside the event loop, which is a 59-fold degradation. See
 
 **Compression.** Post-training quantization to INT8 is only worth it when it is
 static. Static quantization shrinks the model 3.32x (16.53 to 4.98 MB) and runs
-1.32x faster, for 1.59 points of accuracy. Dynamic quantization shrinks it
-3.70x but is **20 times slower** than FP32 (210.40 ms against 10.55 ms at batch
+1.31x faster, for 1.59 points of accuracy. Dynamic quantization shrinks it
+3.70x but is **18 times slower** than FP32 (296.01 ms against 16.46 ms at batch
 1) and destroys accuracy, because per-tensor activation scales are recomputed at
 every layer of a convolutional network and the integer kernels never fuse.
 
@@ -134,8 +134,8 @@ validation data only. The test set is touched once, at the end.
 Complete: data pipeline, training, ONNX export and parity, Grad-CAM, the
 service and its load test, post-training quantization, the cross-domain study.
 
-Outstanding: 5 of the 15 planned training runs (the third seed of four
-configurations) have not been executed, so the multi-seed statistics cover 10
+Outstanding: 4 of the 15 planned training runs (the third seed of four
+configurations) have not been executed, so the multi-seed statistics cover 11
 runs; the extended quantization study in `scripts/quantization_study.py`
 (per-layer sensitivity and mixed-precision search) has not been run, and the
 report has not yet been compiled to PDF.

@@ -37,7 +37,7 @@
       "pr_auc": 0.9811,
       "f1_pos_at_fp32_threshold": 0.9376,
       "accuracy_at_fp32_threshold": 0.9862,
-      "latency_b1_ms": 10.554,
+      "latency_b1_ms": 16.46,
       "latency_b16_ms": 214.28,
       "img_per_s_b1": 94.8,
       "compression_x": 1.0,
@@ -56,11 +56,11 @@
       "pr_auc": 0.1106,
       "f1_pos_at_fp32_threshold": 0.0059,
       "accuracy_at_fp32_threshold": 0.8856,
-      "latency_b1_ms": 210.396,
+      "latency_b1_ms": 296.008,
       "latency_b16_ms": 3337.924,
       "img_per_s_b1": 4.8,
       "compression_x": 3.7,
-      "speedup_b1_x": 0.05,
+      "speedup_b1_x": 0.06,
       "accuracy_drop_pp": 80.16,
       "f1_drop_pp": 73.81
     },
@@ -75,11 +75,11 @@
       "pr_auc": 0.9199,
       "f1_pos_at_fp32_threshold": 0.8198,
       "accuracy_at_fp32_threshold": 0.9656,
-      "latency_b1_ms": 8.015,
+      "latency_b1_ms": 12.585,
       "latency_b16_ms": 102.209,
       "img_per_s_b1": 124.8,
       "compression_x": 3.32,
-      "speedup_b1_x": 1.32,
+      "speedup_b1_x": 1.31,
       "accuracy_drop_pp": 1.59,
       "f1_drop_pp": 7.68
     }
@@ -296,5 +296,12 @@
       },
       "size_mb": 4.981
     }
+  },
+  "latency_source": {
+    "script": "scripts/benchmark_engines.py",
+    "interleaved": true,
+    "repeats": 8,
+    "runs_per_repeat": 50,
+    "note": "supersedes the sequential measurement of scripts/quantize.py, which attributes machine drift to whichever engine was running at the time"
   }
 }

@@ -1,0 +1,52 @@
+{
+  "experiment": "tuned",
+  "threads": 2,
+  "repeats": 8,
+  "runs_per_repeat": 50,
+  "interleaved": true,
+  "hardware": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cu132",
+    "os": "Windows 11",
+    "cpu": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0
+  },
+  "summary": [
+    {
+      "engine": "FP32",
+      "batch_size": 1,
+      "mean_ms": 16.46,
+      "median_ms": 18.494,
+      "std_ms": 4.466,
+      "min_ms": 10.667,
+      "max_ms": 21.296,
+      "cv_pct": 27.1,
+      "speedup_x": 1.0
+    },
+    {
+      "engine": "INT8 dynamic",
+      "batch_size": 1,
+      "mean_ms": 296.008,
+      "median_ms": 300.279,
+      "std_ms": 78.694,
+      "min_ms": 192.229,
+      "max_ms": 380.321,
+      "cv_pct": 26.6,
+      "speedup_x": 0.06
+    },
+    {
+      "engine": "INT8 static",
+      "batch_size": 1,
+      "mean_ms": 12.585,
+      "median_ms": 14.666,
+      "std_ms": 3.53,
+      "min_ms": 7.499,
+      "max_ms": 16.148,
+      "cv_pct": 28.0,
+      "speedup_x": 1.31
+    }
+  ]
+}

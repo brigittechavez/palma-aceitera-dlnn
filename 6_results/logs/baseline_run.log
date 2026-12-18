@@ -1,4 +1,22 @@
-14:41:22 | INFO | Run: baseline (seed 42) -- Frozen ResNet-18 feature extractor, linear head, minimal augmentation
-14:41:22 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
-14:41:22 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
-14:41:22 | INFO | Model resnet18 | parameters: {'total': 11177538, 'trainable': 1026, 'frozen': 11176512}
+11:42:32 | INFO | Run: baseline (seed 42) -- Frozen ResNet-18 feature extractor, linear head, minimal augmentation
+11:42:32 | INFO | Hardware: {'python': '3.12.10', 'torch': '2.15.0+cu132', 'os': 'Windows 11', 'cpu': 'AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD', 'cpu_count': 12, 'cuda_available': True, 'gpu': 'NVIDIA GeForce RTX 4050 Laptop GPU', 'gpu_memory_gb': 6.0}
+11:42:33 | INFO | Data: train=13831 {0: 12298, 1: 1533} | val=2981 | test=2963
+11:42:33 | INFO | Model resnet18 | parameters: {'total': 11177538, 'trainable': 1026, 'frozen': 11176512}
+11:42:34 | INFO | [baseline] resuming from epoch 3 (best so far: epoch 2, val_f1_pos=0.8984).
+11:42:34 | INFO | [baseline] training up to 30 epochs | AMP=True | 216 batches/epoch
+11:44:05 | INFO | [baseline] epoch 03 | loss 0.0674 | val_loss 0.0585 | val_acc 0.9826 | val_f1_pos 0.9182 | val_pr_auc 0.9671 | 216 img/s
+11:44:53 | INFO | [baseline] epoch 04 | loss 0.0631 | val_loss 0.0541 | val_acc 0.9836 | val_f1_pos 0.9219 | val_pr_auc 0.9705 | 571 img/s
+11:45:40 | INFO | [baseline] epoch 05 | loss 0.0605 | val_loss 0.0528 | val_acc 0.9846 | val_f1_pos 0.9272 | val_pr_auc 0.9709 | 583 img/s
+11:46:30 | INFO | [baseline] epoch 06 | loss 0.0582 | val_loss 0.0535 | val_acc 0.9846 | val_f1_pos 0.9268 | val_pr_auc 0.9696 | 552 img/s
+11:47:17 | INFO | [baseline] epoch 07 | loss 0.0549 | val_loss 0.0515 | val_acc 0.9842 | val_f1_pos 0.9255 | val_pr_auc 0.9713 | 578 img/s
+11:48:09 | INFO | [baseline] epoch 08 | loss 0.0539 | val_loss 0.0525 | val_acc 0.9836 | val_f1_pos 0.9226 | val_pr_auc 0.9702 | 561 img/s
+11:49:00 | INFO | [baseline] epoch 09 | loss 0.0548 | val_loss 0.0586 | val_acc 0.9802 | val_f1_pos 0.9028 | val_pr_auc 0.9711 | 536 img/s
+11:49:51 | INFO | [baseline] epoch 10 | loss 0.0528 | val_loss 0.0531 | val_acc 0.9836 | val_f1_pos 0.9243 | val_pr_auc 0.9710 | 517 img/s
+11:50:39 | INFO | [baseline] epoch 11 | loss 0.0490 | val_loss 0.0522 | val_acc 0.9832 | val_f1_pos 0.9199 | val_pr_auc 0.9710 | 573 img/s
+11:50:39 | INFO | [baseline] early stopping at epoch 11 (best: 5, val_f1_pos=0.9272)
+11:50:39 | INFO | [baseline] finished in 565 s. Best checkpoint: baseline_best.pt (42.72 MB)
+11:50:54 | INFO | Threshold selected on validation: 0.3916 (F1 pos 0.9333 vs 0.9272 at 0.5)
+11:51:14 | INFO | TEST at threshold 0.392 -> acc 0.9825 | F1 pos 0.9195 | F1 macro 0.9548 | PR-AUC 0.9674
+11:51:15 | INFO | Results saved; test predictions written to baseline_test_predictions.csv
+PR-AUC 0.9674
+11:51:15 | INFO | Results saved; test predictions written to baseline_test_predictions.csv

@@ -1,0 +1,25 @@
+engine,batch_size,repeat,latency_ms
+FP32,1,0,19.039
+INT8 dynamic,1,0,292.913
+INT8 static,1,0,9.179
+FP32,1,1,11.835
+INT8 dynamic,1,1,197.07
+INT8 static,1,1,7.499
+FP32,1,2,11.099
+INT8 dynamic,1,2,192.229
+INT8 static,1,2,8.518
+FP32,1,3,10.667
+INT8 dynamic,1,3,245.066
+INT8 static,1,3,16.148
+FP32,1,4,21.296
+INT8 dynamic,1,4,307.645
+INT8 static,1,4,15.024
+FP32,1,5,19.86
+INT8 dynamic,1,5,380.321
+INT8 static,1,5,14.967
+FP32,1,6,17.949
+INT8 dynamic,1,6,373.863
+INT8 static,1,6,14.981
+FP32,1,7,19.936
+INT8 dynamic,1,7,378.958
+INT8 static,1,7,14.365

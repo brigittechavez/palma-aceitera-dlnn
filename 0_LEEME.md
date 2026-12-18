@@ -105,9 +105,9 @@ trabajo corre dentro del bucle de eventos: una degradación de 59 veces. Ver
 
 **Compresión.** Cuantizar a INT8 después del entrenamiento solo conviene si es
 estática. La estática reduce el modelo 3,32 veces (de 16,53 a 4,98 MB) y corre
-1,32 veces más rápido, a cambio de 1,59 puntos de exactitud. La dinámica lo
-reduce 3,70 veces pero resulta **20 veces más lenta** que FP32 (210,40 ms frente
-a 10,55 ms con lote 1) y arruina la exactitud, porque las escalas de activación
+1,31 veces más rápido, a cambio de 1,59 puntos de exactitud. La dinámica lo
+reduce 3,70 veces pero resulta **18 veces más lenta** que FP32 (296,01 ms frente
+a 16,46 ms con lote 1) y arruina la exactitud, porque las escalas de activación
 por tensor se recalculan en cada capa de una red convolucional y los núcleos
 enteros nunca llegan a fusionarse.
 
@@ -142,8 +142,8 @@ Terminado: pipeline de datos, entrenamiento, exportación a ONNX y verificación
 de paridad, Grad-CAM, el servicio y su prueba de carga, la cuantización
 posterior al entrenamiento, el estudio de generalización.
 
-Pendiente: faltan 5 de las 15 corridas de entrenamiento previstas (la tercera
+Pendiente: faltan 4 de las 15 corridas de entrenamiento previstas (la tercera
 semilla de cuatro configuraciones), así que la estadística entre semillas cubre
-10 corridas; no se ha ejecutado el estudio extendido de cuantización de
+11 corridas; no se ha ejecutado el estudio extendido de cuantización de
 `scripts/quantization_study.py` (sensibilidad por capa y búsqueda de precisión
 mixta), y el informe aún no se ha compilado a PDF.
