@@ -1010,7 +1010,9 @@ number of free inference slots. \\
 Classification of an image supplied by the panel, with the Grad-CAM overlay returned in the
 same response. The service accepts any RGB image; tiles outside the training distribution are
 a legitimate thing for the panel to try, and the annotator-confidence analysis of
-Section~\ref{sec:score} is the honest answer about what to expect. \\
+Section~\ref{sec:score} is the honest answer about what to expect. Should the panel bring
+no image, \texttt{1\_data/demo\_set/} holds fifteen test-split tiles spanning the four
+outcomes and the decision boundary, which \texttt{-{}-dir} classifies in one pass. \\
 6 & \texttt{python -m scripts.stress\_test} &
 Twenty concurrent clients against the running service, reproducing Table~\ref{tab:D}. \\
 7 & \texttt{python -m pytest tests/} &
