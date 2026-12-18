@@ -103,6 +103,14 @@ la inferencia se delega a un hilo trabajador y en 244,24 ms cuando ese mismo
 trabajo corre dentro del bucle de eventos: una degradación de 59 veces. Ver
 [`4_api/README.md`](4_api/README.md).
 
+**Compresión.** Cuantizar a INT8 después del entrenamiento solo conviene si es
+estática. La estática reduce el modelo 3,32 veces (de 16,53 a 4,98 MB) y corre
+1,32 veces más rápido, a cambio de 1,59 puntos de exactitud. La dinámica lo
+reduce 3,70 veces pero resulta **20 veces más lenta** que FP32 (210,40 ms frente
+a 10,55 ms con lote 1) y arruina la exactitud, porque las escalas de activación
+por tensor se recalculan en cada capa de una red convolucional y los núcleos
+enteros nunca llegan a fusionarse.
+
 **Generalización a otro dominio.** Aplicado sin reentrenar a imágenes Sentinel-2
 de 10 m sobre la Amazonía peruana, el detector conserva su capacidad de
 ordenamiento (ROC-AUC 0,8434) y su precisión (0,9841), pero la exhaustividad cae
@@ -131,10 +139,11 @@ al final.
 ## Estado
 
 Terminado: pipeline de datos, entrenamiento, exportación a ONNX y verificación
-de paridad, Grad-CAM, el servicio y su prueba de carga, el estudio de
-generalización.
+de paridad, Grad-CAM, el servicio y su prueba de carga, la cuantización
+posterior al entrenamiento, el estudio de generalización.
 
 Pendiente: faltan 5 de las 15 corridas de entrenamiento previstas (la tercera
-semilla de cuatro configuraciones) y el estudio extendido de cuantización se
-está volviendo a ejecutar. Las figuras heredadas de una iteración anterior
-conservan nombres de archivo en español.
+semilla de cuatro configuraciones), así que la estadística entre semillas cubre
+10 corridas; no se ha ejecutado el estudio extendido de cuantización de
+`scripts/quantization_study.py` (sensibilidad por capa y búsqueda de precisión
+mixta), y el informe aún no se ha compilado a PDF.
