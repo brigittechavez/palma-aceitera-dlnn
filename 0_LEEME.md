@@ -98,8 +98,9 @@ las cifras del informe salen de `6_results/logs/`.
 
 | Salida | Tamaño | Contenido |
 |---|---|---|
-| `7_report/Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia/` y su `.zip` | 87 MB | La carpeta que se entrega en el Drive compartido. Reproduce la estructura de este repositorio, de modo que el servicio y la demostración corren desde ella sin cambios, y la encabeza un índice que dice dónde está cada ítem exigido. Lleva el checkpoint afinado que el servicio necesita para Grad-CAM; los otros catorce quedan fuera. |
-| `7_report/Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.zip` | 7.8 MB | Las fuentes del informe en ambos idiomas y sus figuras, aplanadas para Overleaf |
+| `7_report/Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia/` y su `.zip` | 80 MB | La carpeta que se entrega en el Drive compartido. Reproduce la estructura de este repositorio, de modo que el servicio y la demostración corren desde ella sin cambios, y la encabeza un índice que dice dónde está cada ítem exigido. Lleva el checkpoint afinado que el servicio necesita para Grad-CAM; los otros catorce quedan fuera. Las fuentes LaTeX no van dentro: quien abre el Drive quiere los dos PDF, y las fuentes son el archivo de más abajo. |
+| `7_report/Colab_run_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.pdf` | 7.2 MB | La impresión de la ejecución en Colab, que se sube al lado de la carpeta además de quedar dentro de ella, para que la evidencia de que el pipeline corre de extremo a extremo esté a un clic |
+| `7_report/Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.zip` | 7.8 MB | Las fuentes del informe en ambos idiomas y sus figuras, aplanadas para Overleaf. Se sube al lado de la carpeta, no dentro de ella |
 | `7_report/trained_weights.zip` | 342 MB | El mejor checkpoint de cada una de las quince corridas de entrenamiento |
 
 ## Datos y partición

@@ -47,6 +47,12 @@ LATEX_SOURCES = ("7_report/latex", "internal_es/docs/latex_es")
 #: into an Overleaf account where it sits next to unrelated projects.
 OVERLEAF_ARCHIVE = "Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.zip"
 
+#: The printout of the Colab execution. It travels inside the folder, with the notebook it
+#: belongs to, and a copy of it is left next to the folder as well, so the evidence that the
+#: pipeline runs end to end is one click away on the Drive.
+COLAB_EVIDENCE_SOURCE = "3_notebooks/oil_palm_detection.pdf"
+COLAB_EVIDENCE = "Colab_run_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.pdf"
+
 #: Name of the folder handed in on the shared Drive. The submission instructions fix the
 #: shape of this name, so it is spelled out once here rather than typed when uploading.
 SUBMISSION_FOLDER = "Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia"
@@ -70,7 +76,7 @@ SUBMISSION_TREES: tuple[tuple[str, tuple[str, ...]], ...] = (
                    "6_results/figures => figures")),
     ("7_report", ("7_report/Assignment_VI_DLNN.pdf",
                   "internal_es/docs/latex_es/Assignment_VI_DLNN_ES.pdf",
-                  "7_report/latex => latex", "7_report/results.md",
+                  "7_report/results.md",
                   "7_report/predictions.md", "7_report/predictions_round2.md")),
 )
 
@@ -91,19 +97,25 @@ compression analysis).
 Source code: https://github.com/brigittechavez/palma-aceitera-dlnn
 Training notebook on Colab: https://colab.research.google.com/github/brigittechavez/palma-aceitera-dlnn/blob/main/3_notebooks/oil_palm_detection.ipynb
 
+Two files are uploaded next to this folder rather than inside it: the printout of the Colab
+execution, `Colab_run_Team04_...pdf`, and the LaTeX sources of both language versions of the
+report, `Assignment_VI_Team04_...zip`, which is the archive an Overleaf project is created
+from. Everything else is here.
+
 ## Where each item is
 
 | Deliverable | Where it is |
 |---|---|
 | Modular source code | `2_code/` --- `src/` library, `scripts/` entry points, `configs/config.yaml` (every setting), `tests/` |
 | Notebooks | `3_notebooks/` --- `oil_palm_detection.ipynb` (training) and `results_report.ipynb` (executed; every table and figure of the report) |
-| Notebook PDFs | `3_notebooks/results_report.pdf` (the report's tables and figures, rebuilt from the stored artifacts) and `oil_palm_detection.pdf` (one full execution of the training notebook on a Colab A100) |
+| Notebook PDFs | `3_notebooks/results_report.pdf` --- the report's tables and figures, rebuilt from the stored artifacts |
+| Evidence that the pipeline runs end to end | `3_notebooks/oil_palm_detection.pdf` --- one full execution of the training notebook on a Colab A100, all thirteen sections, printed from the Colab tab. The same file sits next to this folder as `Colab_run_Team04_...pdf` |
 | Exported and verified ONNX model | `5_models/onnx/oilpalm_tuned.onnx`, verified in `verify_tuned.json`: max abs logit difference 1.68e-05, 100 % Top-1 agreement |
 | Quantized models (Task 2) | `5_models/quant/tuned_int8_static.onnx` and `tuned_int8_dynamic.onnx`, with `quantization_results.json` |
 | FastAPI microservice | `4_api/run_api.py`; the service itself is `2_code/src/api/` |
 | requirements.txt | `4_api/requirements.txt` and `2_code/requirements.txt` (the same file) |
 | API stress-test logs | `6_results/stress/` and `6_results/logs/api_run.log` --- 20 concurrent clients, four scenarios |
-| Technical report | `7_report/Assignment_VI_DLNN.pdf` (English, submitted) and `Assignment_VI_DLNN_ES.pdf` (Spanish), sources in `latex/` |
+| Technical report | `7_report/Assignment_VI_DLNN.pdf` (English, submitted) and `Assignment_VI_DLNN_ES.pdf` (Spanish) |
 | Grad-CAM overlays, ONNX parity and benchmark tables | Sections 1.3, 1.2 and 2.2 of the report; figures in `6_results/figures/` |
 | Output tables with actual values | `7_report/results.md`, every value naming the file it came from |
 | Predictions registered before execution | `7_report/predictions.md` and `predictions_round2.md` |
@@ -342,6 +354,10 @@ def main() -> None:
     zip_folder(folder, folder_zip)
     LOGGER.info("%s/: %d files, %.1f MB zipped", folder.name, count,
                 folder_zip.stat().st_size / 1e6)
+
+    evidence = resolve(f"7_report/{COLAB_EVIDENCE}")
+    shutil.copy2(resolve(COLAB_EVIDENCE_SOURCE), evidence)
+    LOGGER.info("%s: %.1f MB", evidence.name, evidence.stat().st_size / 1e6)
 
     if args.with_checkpoints:
         weights_out = resolve("7_report/trained_weights.zip")

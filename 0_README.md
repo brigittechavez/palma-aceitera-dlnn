@@ -95,8 +95,9 @@ from `6_results/logs/`.
 
 | Output | Size | Contents |
 |---|---|---|
-| `7_report/Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia/` and its `.zip` | 87 MB | The folder handed in on the shared Drive. It mirrors this repository, so the service and the demonstration run from it unchanged, and it opens with an index naming where each required item is. It carries the tuned checkpoint the service needs for Grad-CAM; the other fourteen are left out. |
-| `7_report/Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.zip` | 7.8 MB | Both report sources and their figures, flattened for Overleaf |
+| `7_report/Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia/` and its `.zip` | 80 MB | The folder handed in on the shared Drive. It mirrors this repository, so the service and the demonstration run from it unchanged, and it opens with an index naming where each required item is. It carries the tuned checkpoint the service needs for Grad-CAM; the other fourteen are left out. The LaTeX sources are not in it: a reader of the Drive wants the two PDFs, and the sources are the archive below. |
+| `7_report/Colab_run_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.pdf` | 7.2 MB | The printout of the Colab execution, uploaded next to the folder as well as kept inside it, so the evidence that the pipeline runs end to end is one click away |
+| `7_report/Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.zip` | 7.8 MB | Both report sources and their figures, flattened for Overleaf. Uploaded next to the folder, not inside it |
 | `7_report/trained_weights.zip` | 342 MB | The best checkpoint of each of the fifteen training runs |
 
 ## Dataset and split
