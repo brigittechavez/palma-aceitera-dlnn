@@ -97,7 +97,7 @@ Training notebook on Colab: https://colab.research.google.com/github/brigittecha
 |---|---|
 | Modular source code | `2_code/` --- `src/` library, `scripts/` entry points, `configs/config.yaml` (every setting), `tests/` |
 | Notebooks | `3_notebooks/` --- `oil_palm_detection.ipynb` (training) and `results_report.ipynb` (executed; every table and figure of the report) |
-| Notebook PDFs | `3_notebooks/results_report.pdf` (with its outputs) and `oil_palm_detection.pdf` |
+| Notebook PDFs | `3_notebooks/results_report.pdf` (the report's tables and figures, rebuilt from the stored artifacts) and `oil_palm_detection.pdf` (one full execution of the training notebook on a Colab A100) |
 | Exported and verified ONNX model | `5_models/onnx/oilpalm_tuned.onnx`, verified in `verify_tuned.json`: max abs logit difference 1.68e-05, 100 % Top-1 agreement |
 | Quantized models (Task 2) | `5_models/quant/tuned_int8_static.onnx` and `tuned_int8_dynamic.onnx`, with `quantization_results.json` |
 | FastAPI microservice | `4_api/run_api.py`; the service itself is `2_code/src/api/` |
@@ -124,10 +124,22 @@ pytest tests/                                              # from 2_code/
 Grad-CAM; inference itself runs on the ONNX model. The remaining fourteen checkpoints of the
 seed study are not included here: they are 326 MB and nothing in the report needs them.
 
-`oil_palm_detection.ipynb` is stored without outputs. It trains on a Colab GPU, and the runs
-behind this report were executed with `scripts/` on a local RTX 4050; their output is in
-`6_results/logs/` and every result they produced is in `3_notebooks/results_report.ipynb`
-and its PDF.
+`oil_palm_detection.ipynb` is stored without outputs, because running it from this folder
+would overwrite the artifacts the report cites. The runs behind the report were executed with
+`scripts/` on a local RTX 4050; their console output, epoch-by-epoch history and per-image
+predictions are in `6_results/logs/`, and every table and figure they produced is rebuilt from
+those files in `3_notebooks/results_report.ipynb` and in its PDF.
+
+`oil_palm_detection.pdf` is one full execution of that notebook on a Colab A100, kept as
+evidence that the pipeline runs end to end on a machine that holds nothing but the repository
+and the Kaggle download. Such an execution is an independent reproduction rather than a replay:
+a different GPU and cuDNN build changes the order in which floating-point reductions are
+accumulated, so training diverges within the first epochs and ends on a different epoch count,
+a different decision threshold and test metrics that differ in the second decimal --- that run
+reaches an F1 of 0.947 on the test split, against the 0.938 of the run the report cites. It
+also uses the notebook's default flags, which train a single seed and leave the ablations and
+the cross-domain study switched off; those results come from the local runs and are in
+`6_results/logs/`.
 """
 
 #: Figures are rendered into 6_results/figures and must reach the report unchanged. The

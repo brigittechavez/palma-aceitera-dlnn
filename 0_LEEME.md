@@ -81,9 +81,18 @@ las mediciones.
 
 `export_notebook_pdfs` imprime cada notebook con Edge en modo headless y no a través de
 LaTeX, que no sabe componer las tablas HTML que emite `pandas`. `results_report.ipynb` lleva
-sus salidas y se exporta como documento de resultados; `oil_palm_detection.ipynb` se exporta
-como código fuente, porque entrena en una GPU de Colab y volver a ejecutarlo en local
-sobrescribiría los artefactos que cita el informe.
+sus salidas y se exporta como documento de resultados. `oil_palm_detection.ipynb` se guarda
+sin salidas, porque ejecutarlo aquí sobrescribiría los artefactos que cita el informe, así que
+el comando deja intacto `3_notebooks/oil_palm_detection.pdf`: ese archivo es la impresión de
+una ejecución completa en una A100 de Colab, y `--notebook oil_palm_detection` es lo que lo
+reemplaza por una exportación del código fuente.
+
+Una ejecución en Colab reproduce el pipeline, no las cifras exactas. Una GPU y una compilación
+de cuDNN distintas cambian el orden en que se acumulan las reducciones en coma flotante, de
+modo que el entrenamiento diverge en las primeras épocas y termina con otro número de épocas,
+otro umbral de decisión y métricas de prueba que difieren en el segundo decimal: esa corrida
+llega a un F1 de 0,947 en la partición de prueba frente al 0,938 que cita el informe. Todas
+las cifras del informe salen de `6_results/logs/`.
 
 `make_submission` escribe lo siguiente, nada de ello versionado:
 

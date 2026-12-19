@@ -78,9 +78,18 @@ self-contained reveal.js deck, so the slides cannot drift from the measurements.
 
 `export_notebook_pdfs` prints each notebook through headless Edge rather than through
 LaTeX, which cannot typeset the HTML tables `pandas` emits. `results_report.ipynb` carries
-its outputs and exports as a document of results; `oil_palm_detection.ipynb` is exported as
-source, because it trains on a Colab GPU and re-running it locally would overwrite the
-artifacts the report cites.
+its outputs and exports as a document of results. `oil_palm_detection.ipynb` is stored
+without outputs, because running it here would overwrite the artifacts the report cites, so
+the command leaves `3_notebooks/oil_palm_detection.pdf` alone: that file is a printout of one
+full execution on a Colab A100, and `--notebook oil_palm_detection` is what replaces it with
+an export of the bare source.
+
+A Colab execution reproduces the pipeline, not the exact numbers. A different GPU and cuDNN
+build changes the order in which floating-point reductions are accumulated, so training
+diverges within the first epochs and ends on a different epoch count, a different decision
+threshold and test metrics that differ in the second decimal: that run reaches an F1 of 0.947
+on the test split against the 0.938 the report cites. Every figure the report quotes comes
+from `6_results/logs/`.
 
 `make_submission` writes the following, none of it tracked by git:
 

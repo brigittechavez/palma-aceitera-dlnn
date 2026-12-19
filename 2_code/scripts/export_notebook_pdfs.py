@@ -10,9 +10,11 @@ Microsoft Edge, which ships with Windows, prints that page to PDF in headless mo
 ``scripts.make_report_notebook`` and reads every number from the artifacts, so its PDF is
 the report's tables and figures regenerated from the measurements.
 
-``oil_palm_detection.ipynb`` is the training notebook. It is exported as source, because it
-runs on a Colab GPU and re-running it here would overwrite the very artifacts the report
-cites. Run it on Colab and print that tab to keep its outputs.
+``oil_palm_detection.ipynb`` is the training notebook. It is stored without output, because
+running it here would overwrite the very artifacts the report cites; it is executed on a Colab
+GPU and that tab is printed to PDF. Exporting it from the stored copy would therefore replace
+a PDF of a real run with a PDF of bare source, so a notebook that carries no stored output is
+skipped unless ``--notebook`` names it.
 
 Usage:
     python -m scripts.export_notebook_pdfs
@@ -103,7 +105,8 @@ def to_pdf(browser: str, html: Path, pdf: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export the notebooks to PDF")
     parser.add_argument("--notebook", choices=sorted(NOTEBOOKS), action="append",
-                        help="export only this notebook; repeatable (default: all)")
+                        help="export this notebook even if it carries no stored output; "
+                             "repeatable (default: every notebook that has output)")
     parser.add_argument("--outdir", default="3_notebooks",
                         help="where to write the PDFs (default: 3_notebooks)")
     args = parser.parse_args()
@@ -120,12 +123,13 @@ def main() -> None:
                 continue
             code, with_output = outputs_of(notebook)
             pdf = outdir / f"{notebook.stem}.pdf"
+            if with_output == 0 and not args.notebook:
+                LOGGER.info("%s holds no stored output; %s left as it is. Run the notebook on "
+                            "Colab and print that tab to refresh it.", notebook.name, pdf.name)
+                continue
             to_pdf(browser, to_html(notebook, staging), pdf)
             LOGGER.info("%s: %d/%d code cells carry output, %.1f MB",
                         pdf.name, with_output, code, pdf.stat().st_size / 1e6)
-            if with_output == 0:
-                LOGGER.info("%s holds no stored output: exported as source. Run it on Colab "
-                            "and print that tab to capture its results.", notebook.name)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
