@@ -98,7 +98,7 @@ las cifras del informe salen de `6_results/logs/`.
 
 | Salida | Tamaño | Contenido |
 |---|---|---|
-| `7_report/Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia/` y su `.zip` | 81 MB | La carpeta que se entrega en el Drive compartido. Reproduce la estructura de este repositorio, de modo que el servicio y la demostración corren desde ella sin cambios, y la encabeza un índice que dice dónde está cada ítem exigido. Lleva el checkpoint afinado que el servicio necesita para Grad-CAM; los otros catorce quedan fuera. |
+| `7_report/Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia/` y su `.zip` | 87 MB | La carpeta que se entrega en el Drive compartido. Reproduce la estructura de este repositorio, de modo que el servicio y la demostración corren desde ella sin cambios, y la encabeza un índice que dice dónde está cada ítem exigido. Lleva el checkpoint afinado que el servicio necesita para Grad-CAM; los otros catorce quedan fuera. |
 | `7_report/Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.zip` | 7.8 MB | Las fuentes del informe en ambos idiomas y sus figuras, aplanadas para Overleaf |
 | `7_report/trained_weights.zip` | 342 MB | El mejor checkpoint de cada una de las quince corridas de entrenamiento |
 
