@@ -153,6 +153,22 @@ seed 42, including the places where that seed is the unlucky one.
         \url{https://colab.research.google.com/github/brigittechavez/palma-aceitera-dlnn/blob/main/3_notebooks/results_report.ipynb}
 \end{itemize}
 
+\textbf{On re-executing the training notebook.} Every number in this report was measured on
+the machine described above and read from the artefacts under \texttt{6\_results/logs/}.
+Running the notebook on other hardware reproduces the pipeline, not the decimals: addition in
+floating point is not associative, and a different GPU and cuDNN build accumulate the thousands
+of products inside a convolution in a different order. The discrepancy starts at the seventh
+decimal of a single activation, enters the gradient, and after a few hundred optimiser steps
+separates the two runs altogether. One such execution, on a Colab A100, accompanies this
+submission: it reads the same split manifest, tile for tile --- 13\,831 training, 2\,981
+validation and 2\,963 test tiles, no near-duplicate group crossing a boundary --- and reaches
+an $F_1$ of 0.947 on the test split where the run reported here reaches 0.938, having stopped
+at a different epoch and selected a different decision threshold on validation. The two are
+draws from the same training procedure, not from two different ones. That execution also uses
+the notebook's default flags, which train a single seed and leave the ablations of
+Section~\ref{sec:A} and the transfer study of Section~\ref{sec:crossdomain} switched off; those
+results come from the runs recorded in \texttt{6\_results/logs/}.
+
 \textbf{A note on scikit-learn.} The Windows Application Control policy of the laboratory
 machine blocks a scikit-learn DLL. Rather than disable a security policy, every metric
 (confusion matrix, ROC-AUC, average precision, $F_1$) was reimplemented in pure NumPy and
