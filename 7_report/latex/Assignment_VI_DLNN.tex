@@ -586,7 +586,7 @@ which is the same mechanism that pushes the optimal threshold to 0.748 rather th
 single temperature fitted on validation~\cite{temp} ($T = 0.273$) brings the error down to 0.008 and the
 Brier score from 0.043 to 0.014 without touching the ranking, and therefore without changing
 $F_1$, PR-AUC or any other threshold-free metric. The baseline, trained without class weights,
-starts at 0.010 and barely moves. For the use case in Section~\ref{sec:setup} --- ranking tiles
+starts at 0.010 and barely moves. For the use case described at the start of this report --- ranking tiles
 for an analyst to review --- the ranking is what matters and calibration is optional; a system
 that reported a probability to a user would need the temperature step.
 
@@ -990,7 +990,7 @@ restart the process.
 \subsubsection{Live system walkthrough}
 
 The demonstration runs the pipeline end to end on the machine described in
-Section~\ref{sec:setup}, in the order below. Each step is a single command and is paired with
+the experimental setup, in the order below. Each step is a single command and is paired with
 the claim it is meant to settle, so that a reviewer can interrupt at any point and ask for the
 artefact behind it.
 
@@ -1622,8 +1622,9 @@ searching for near-duplicates with pHash revealed real leakage in 15\% of the da
 \emph{would} have inflated the metrics. In both cases the difference between a credible result
 and a misleading one was measuring an assumption instead of trusting it.
 
-\textbf{On deployment.} PyTorch $\rightarrow$ ONNX shrinks the model from 42.7 MB (checkpoint)
-to 16.5 MB and makes it 3.07$\times$ faster on CPU \emph{without losing a decimal of accuracy};
+\textbf{On deployment.} PyTorch $\rightarrow$ ONNX leaves the model at essentially the same
+size --- 16.83 MB of checkpoint against 16.53 MB of graph --- and makes it 3.07$\times$ faster on
+CPU \emph{without losing a decimal of accuracy}. The export buys latency, not storage;
 static INT8 goes down to 4.98 MB and adds 31\% speed, but costs 7.7 points of positive $F_1$.
 In short: the ONNX export is a free improvement and quantization is not. Even so, 4.98 MB and
 $\sim$13 ms per image without a GPU put inference within reach of modest hardware, which is the

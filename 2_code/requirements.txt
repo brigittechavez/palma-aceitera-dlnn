@@ -1,8 +1,13 @@
-# PyTorch with CUDA support is installed separately, because the wheel depends on the
-# CUDA version of the machine:
+# The service needs PyTorch: inference runs on ONNX Runtime, but Grad-CAM is computed with
+# the PyTorch model, so a machine without torch cannot answer /predict.
+#
+# These two lines install the CPU build, which is what the service and the exported model
+# need. To train, install the build that matches the CUDA version of the machine instead:
 #   pip install torch==2.15.0 torchvision --index-url https://download.pytorch.org/whl/cu132
-# On Colab torch is already present, so only the packages below need installing.
-# requirements-lock.txt pins the exact versions these results were produced with.
+# On Colab both are already present and pip leaves them alone.
+torch==2.15.0
+torchvision==0.29.2
+
 onnx
 onnxruntime
 onnxscript
@@ -12,7 +17,6 @@ python-multipart
 pillow
 numpy
 pandas
-# scikit-learn: NO se usa (DLL bloqueada por Windows App Control); metricas propias en src/train/metrics.py
 matplotlib
 seaborn
 opencv-python-headless
@@ -25,3 +29,10 @@ pytest
 kagglehub
 six
 py-cpuinfo
+
+# scikit-learn is deliberately absent. The Windows Application Control policy of the
+# machine these results were produced on blocks one of its DLLs, so every metric was
+# reimplemented in NumPy in src/train/metrics.py and verified against its definition by
+# the tests in tests/test_metrics.py.
+#
+# requirements-lock.txt pins the exact versions behind the reported numbers.
