@@ -1,7 +1,7 @@
 """Why does INT8 hurt this model, and how much of the loss can be recovered?
 
-``scripts.quantize`` compares the three configurations required by the assignment. This
-study goes further and explains the result:
+``scripts.quantize`` compares the three precision formats. This study goes further and
+explains the result:
 
 1. **Configuration sweep.** Dynamic quantization with per-tensor vs per-channel weight
    scales and restricted to fully connected layers; static quantization with per-tensor vs

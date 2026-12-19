@@ -69,7 +69,8 @@ cd 2_code
 python -m scripts.build_results          # 7_report/results.md, con la fuente de cada valor
 python -m scripts.make_report_notebook   # 3_notebooks/results_report.ipynb
 python -m scripts.make_slides            # 6_results/results_report.slides.html
-python -m scripts.make_submission        # 7_report/latex.zip y el paquete de artefactos
+python -m scripts.export_notebook_pdfs   # 3_notebooks/*.pdf
+python -m scripts.make_submission        # el archivo para Overleaf y la carpeta de entrega
 python -m scripts.make_submission --with-checkpoints   # agrega trained_weights.zip
 ```
 
@@ -78,12 +79,18 @@ archivos de `5_models/` y `6_results/`, y `make_slides` convierte ese mismo note
 presentación reveal.js autocontenida, de modo que las diapositivas no pueden desviarse de
 las mediciones.
 
-`make_submission` escribe tres archivos comprimidos, ninguno de ellos versionado:
+`export_notebook_pdfs` imprime cada notebook con Edge en modo headless y no a través de
+LaTeX, que no sabe componer las tablas HTML que emite `pandas`. `results_report.ipynb` lleva
+sus salidas y se exporta como documento de resultados; `oil_palm_detection.ipynb` se exporta
+como código fuente, porque entrena en una GPU de Colab y volver a ejecutarlo en local
+sobrescribiría los artefactos que cita el informe.
 
-| Archivo | Tamaño | Contenido |
+`make_submission` escribe lo siguiente, nada de ello versionado:
+
+| Salida | Tamaño | Contenido |
 |---|---|---|
-| `7_report/latex.zip` | 7.8 MB | Las fuentes del informe en ambos idiomas y sus figuras, aplanadas para Overleaf |
-| `7_report/submission_artifacts.zip` | 49.7 MB | Modelos ONNX, todas las métricas y registros, el manifiesto de la partición, las figuras y el informe compilado |
+| `7_report/Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia/` y su `.zip` | 64 MB | La carpeta que se entrega en el Drive compartido, encabezada por un índice: código fuente, notebooks con sus PDF, los modelos ONNX verificados, el servicio con sus requisitos y los registros de estrés, el informe, y todas las métricas y registros |
+| `7_report/Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.zip` | 7.8 MB | Las fuentes del informe en ambos idiomas y sus figuras, aplanadas para Overleaf |
 | `7_report/trained_weights.zip` | 342 MB | El mejor checkpoint de cada una de las quince corridas de entrenamiento |
 
 ## Datos y partición

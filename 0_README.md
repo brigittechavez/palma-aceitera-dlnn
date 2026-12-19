@@ -67,7 +67,8 @@ cd 2_code
 python -m scripts.build_results          # 7_report/results.md, every value cited
 python -m scripts.make_report_notebook   # 3_notebooks/results_report.ipynb
 python -m scripts.make_slides            # 6_results/results_report.slides.html
-python -m scripts.make_submission        # 7_report/latex.zip and the artifact bundle
+python -m scripts.export_notebook_pdfs   # 3_notebooks/*.pdf
+python -m scripts.make_submission        # the Overleaf archive and the submission folder
 python -m scripts.make_submission --with-checkpoints   # adds trained_weights.zip
 ```
 
@@ -75,12 +76,18 @@ python -m scripts.make_submission --with-checkpoints   # adds trained_weights.zi
 `5_models/` and `6_results/`, and `make_slides` turns that same notebook into a
 self-contained reveal.js deck, so the slides cannot drift from the measurements.
 
-`make_submission` writes three archives, none of which is tracked by git:
+`export_notebook_pdfs` prints each notebook through headless Edge rather than through
+LaTeX, which cannot typeset the HTML tables `pandas` emits. `results_report.ipynb` carries
+its outputs and exports as a document of results; `oil_palm_detection.ipynb` is exported as
+source, because it trains on a Colab GPU and re-running it locally would overwrite the
+artifacts the report cites.
 
-| Archive | Size | Contents |
+`make_submission` writes the following, none of it tracked by git:
+
+| Output | Size | Contents |
 |---|---|---|
-| `7_report/latex.zip` | 7.8 MB | Both report sources and their figures, flattened for Overleaf |
-| `7_report/submission_artifacts.zip` | 49.7 MB | ONNX models, every metric and log, the split manifest, the figures and the compiled report |
+| `7_report/Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia/` and its `.zip` | 64 MB | The folder handed in on the shared Drive, opening with an index: source code, notebooks with their PDFs, the verified ONNX models, the service with its requirements and stress-test logs, the report, and every metric and log |
+| `7_report/Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia.zip` | 7.8 MB | Both report sources and their figures, flattened for Overleaf |
 | `7_report/trained_weights.zip` | 342 MB | The best checkpoint of each of the fifteen training runs |
 
 ## Dataset and split

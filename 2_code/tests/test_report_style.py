@@ -10,6 +10,7 @@ are applied to each of them in its own vocabulary.
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -21,7 +22,22 @@ ENGLISH_SOURCES = [
     ROOT / "7_report" / "latex" / "Assignment_VI_DLNN.tex",
     ROOT / "7_report" / "results.md",
     ROOT / "7_report" / "predictions.md",
+    ROOT / "7_report" / "predictions_round2.md",
     ROOT / "0_README.md",
+    ROOT / "4_api" / "README.md",
+    # The prose of the generators reaches the reader: these scripts write results.md and
+    # the notebook, and their docstrings are read by anyone opening the source folder.
+    ROOT / "2_code" / "scripts" / "build_results.py",
+    ROOT / "2_code" / "scripts" / "make_report_notebook.py",
+    ROOT / "2_code" / "scripts" / "quantize.py",
+    ROOT / "2_code" / "scripts" / "quantization_study.py",
+    ROOT / "2_code" / "scripts" / "make_submission.py",
+]
+
+#: The notebooks: their markdown becomes the slide deck, so it is held to the same rule.
+NOTEBOOKS = [
+    ROOT / "3_notebooks" / "oil_palm_detection.ipynb",
+    ROOT / "3_notebooks" / "results_report.ipynb",
 ]
 
 SPANISH_SOURCES = [
@@ -35,12 +51,13 @@ ENGLISH_META = [
     (r"\bthe assignment (asks|requires|lists|wants|calls)", "state the technical reason"),
     (r"\bbecause the assignment\b", "state the technical reason"),
     (r"\bnothing in the assignment\b", "introduce the section by its question"),
-    (r"\brequired (by|in) (part|Task)\b", "describe what the table shows"),
-    (r"\bthe brief (asks|requires|wants)\b", "describe what is returned"),
+    (r"\brequired (by|in) (part|Task|the)\b", "describe what the thing is"),
+    (r"\bthe brief\b", "say what it is, not who asked for it"),
     (r"\bas required by\b", "describe the configuration"),
-    (r"\bbeyond the brief\b", "name the subject of the section"),
     (r"\breadable as a technical document\b", "do not narrate the report's own form"),
     (r"\brubric\b", "name the component"),
+    (r"\b(not )?(required|requested|asked for) by the (assignment|brief|task)\b",
+     "say what it is for"),
 ]
 
 SPANISH_META = [
@@ -144,3 +161,31 @@ def test_the_two_language_sources_stay_aligned() -> None:
         f"  only in EN: {sorted(set(sides['EN']) - set(sides['ES']))}\n"
         f"  only in ES: {sorted(set(sides['ES']) - set(sides['EN']))}"
     )
+
+
+def markdown_of(notebook: Path) -> list[tuple[int, str]]:
+    """Return the numbered markdown lines of a notebook, cell index first."""
+    cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
+    lines = []
+    for index, cell in enumerate(cells):
+        if cell["cell_type"] != "markdown":
+            continue
+        for line in "".join(cell["source"]).splitlines():
+            if line.strip():
+                lines.append((index, line))
+    return lines
+
+
+@pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.name)
+def test_notebook_prose_follows_the_same_rules(path: Path) -> None:
+    """The notebooks are read as a document and become the slide deck."""
+    if not path.is_file():
+        pytest.skip(f"{path.name} has not been generated")
+    hits = []
+    for index, line in markdown_of(path):
+        for pattern, advice in ENGLISH_META:
+            if re.search(pattern, line, re.IGNORECASE):
+                hits.append(f"  cell {index}: {line.strip()[:110]}\n    -> {advice}")
+        if re.search(ENGLISH_PERSON, line, re.IGNORECASE):
+            hits.append(f"  cell {index}: {line.strip()[:110]}\n    -> write impersonally")
+    report(path, hits)

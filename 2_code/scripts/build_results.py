@@ -407,7 +407,7 @@ def section_crossdomain() -> str:
     repeats = (data.get("settings") or {}).get("repeats", PENDING)
     return (
         "\n## Cross-domain transfer to Sentinel-2 and the Peruvian Amazon\n\n"
-        "Not required by the brief. Each step of the chain adds exactly one factor to the "
+        "Each step of the chain adds exactly one factor to the "
         "previous one, so the sensor change and the geographic change can be read apart. Labels "
         "for the Sentinel-2 sets come from the Global Oil Palm Layer for 2019, not from this "
         "project's annotators.\n\n"

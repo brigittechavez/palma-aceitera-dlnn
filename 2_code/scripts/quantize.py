@@ -125,7 +125,7 @@ def measure_latency(session, input_name: str, image_size: int, batch_sizes=(1, 1
 def pareto_plot(rows: list[dict], out_path: Path) -> None:
     """Pareto plot: model size and CPU latency against quality.
 
-    Both panels carry accuracy, which is the axis the brief names, and the positive-class
+    Both panels carry accuracy, the figure usually quoted, and the positive-class
     $F_1$ beside it. On a test set with 11% positives the two disagree sharply under
     quantization, and showing only one of them is what makes INT8 look either free or
     catastrophic depending on which was chosen.
