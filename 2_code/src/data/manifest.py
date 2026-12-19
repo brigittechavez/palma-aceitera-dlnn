@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from src.utils.common import get_logger, load_config, resolve, save_json
+from src.utils.common import get_logger, load_config, resolve, save_json, under
 
 LOGGER = get_logger(__name__)
 
@@ -39,7 +39,7 @@ def compute_phashes(paths: list[str], raw_root: Path) -> np.ndarray:
 
     out = np.empty(len(paths), dtype=np.uint64)
     for i, rel in enumerate(paths):
-        with Image.open(raw_root / rel) as im:
+        with Image.open(under(raw_root, rel)) as im:
             bits = imagehash.phash(im.convert("RGB")).hash.ravel()
         out[i] = np.packbits(bits).view(">u8")[0]
         if (i + 1) % 5000 == 0:

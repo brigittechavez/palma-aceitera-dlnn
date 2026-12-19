@@ -48,7 +48,7 @@ from src.evaluation.statistics import bootstrap_ci, expected_calibration_error
 from src.gradcam.gradcam import GradCAM, overlay_heatmap
 from src.models.factory import feature_module
 from src.train.metrics import average_precision, best_threshold, compute_metrics, roc_auc
-from src.utils.common import ensure_dir, get_logger, load_config, read_json, resolve, save_json, set_seed
+from src.utils.common import ensure_dir, get_logger, load_config, read_json, resolve, save_json, set_seed, under
 from src.utils.plotting import apply_report_style
 
 LOGGER = get_logger(__name__, log_file="6_results/logs/crossdomain_eval_run.log")
@@ -70,13 +70,13 @@ def load_wids_test(cfg: dict, limit: int | None, seed: int) -> pd.DataFrame:
         test = test.groupby("label", group_keys=False).apply(
             lambda g: g.sample(int(round(limit * len(g) / len(test))), random_state=seed))
     root = resolve(cfg["data"]["raw_root"])
-    return test.assign(abs_path=[str(root / p) for p in test.path]).reset_index(drop=True)
+    return test.assign(abs_path=[str(under(root, p)) for p in test.path]).reset_index(drop=True)
 
 
 def load_region(cfg: dict, region: str) -> pd.DataFrame:
     root = resolve(cfg["crossdomain"]["root"])
     frame = pd.read_csv(root / region / "manifest.csv")
-    return frame.assign(abs_path=[str(root / p) for p in frame.path])
+    return frame.assign(abs_path=[str(under(root, p)) for p in frame.path])
 
 
 def wids_channel_moments(cfg: dict, n: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
@@ -84,7 +84,7 @@ def wids_channel_moments(cfg: dict, n: int, seed: int) -> tuple[np.ndarray, np.n
     manifest = pd.read_csv(resolve(cfg["data"]["manifest"]))
     train = manifest[manifest.split == "train"].sample(n, random_state=seed)
     root = resolve(cfg["data"]["raw_root"])
-    stack = np.stack([load_rgb(root / p) for p in train.path]).astype(np.float32)
+    stack = np.stack([load_rgb(under(root, p)) for p in train.path]).astype(np.float32)
     return stack.mean(axis=(0, 1, 2)), stack.std(axis=(0, 1, 2))
 
 

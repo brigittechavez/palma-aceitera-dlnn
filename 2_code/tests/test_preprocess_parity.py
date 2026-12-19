@@ -6,6 +6,8 @@ measured on the test split, and the reported metrics would not describe the API.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 import torch
@@ -74,3 +76,21 @@ def test_softmax_is_numerically_stable() -> None:
     """Large logits must not overflow."""
     out = softmax(np.array([[1000.0, 999.0]], dtype=np.float32))
     assert np.isfinite(out).all() and out.sum() == pytest.approx(1.0)
+
+
+def test_manifest_paths_are_portable() -> None:
+    """No manifest may record a path with a Windows separator.
+
+    The project is developed on Windows and runs on Colab, which is Linux. A backslash is
+    an ordinary filename character there, so a path written as ``train_images\\img.jpg``
+    makes every image unopenable, and the failure surfaces far from its cause. The paths
+    are written with ``as_posix()`` and read back through ``under()``; this fails if either
+    end regresses.
+    """
+    import subprocess
+
+    root = Path(__file__).resolve().parents[2]
+    listing = subprocess.run(["git", "ls-files", "*.csv"], cwd=root,
+                             capture_output=True, text=True, check=True).stdout.split()
+    offenders = [name for name in listing if b"\\" in (root / name).read_bytes()]
+    assert not offenders, f"manifests with Windows separators: {offenders[:5]}"

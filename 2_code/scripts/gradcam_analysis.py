@@ -25,7 +25,7 @@ from src.data.dataset import OilPalmDataset
 from src.data.transforms import build_transforms
 from src.gradcam.gradcam import GradCAM, gradcam_functional, overlay_heatmap
 from src.models.factory import feature_module
-from src.utils.common import ensure_dir, get_logger, load_config, read_json, resolve, save_json, set_seed
+from src.utils.common import ensure_dir, get_logger, load_config, read_json, resolve, save_json, set_seed, under
 from src.utils.plotting import apply_report_style
 
 LOGGER = get_logger(__name__)
@@ -136,7 +136,7 @@ def main() -> None:
         from PIL import Image
 
         tensor, _ = full_ds[path_to_index[rel_path]]
-        with Image.open(raw_root / rel_path) as im:
+        with Image.open(under(raw_root, rel_path)) as im:
             original = np.asarray(im.convert("RGB"))
         return tensor, original
 

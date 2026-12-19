@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from src.utils.common import get_logger, resolve, save_json
+from src.utils.common import get_logger, resolve, save_json, under
 
 LOGGER = get_logger(__name__)
 
@@ -52,7 +52,7 @@ def list_images(raw_root: Path) -> pd.DataFrame:
         for file in sorted(directory.iterdir()):
             if file.suffix.lower() != ".jpg" or file.name.startswith("."):
                 continue
-            rows.append({"folder": folder, "file": file.name, "path": str(file.relative_to(raw_root)), "md5": md5(file)})
+            rows.append({"folder": folder, "file": file.name, "path": file.relative_to(raw_root).as_posix(), "md5": md5(file)})
     df = pd.DataFrame(rows)
     LOGGER.info("Images found: %d (%s)", len(df), df.folder.value_counts().to_dict())
     return df
@@ -190,7 +190,7 @@ def build_catalog(raw_root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
 
     sizes: dict[str, int] = {}
     for path in catalog.path.sample(min(300, len(catalog)), random_state=0):
-        with Image.open(raw_root / path) as im:
+        with Image.open(under(raw_root, path)) as im:
             key = f"{im.size[0]}x{im.size[1]}_{im.mode}"
             sizes[key] = sizes.get(key, 0) + 1
     report["image_sizes_sample"] = sizes

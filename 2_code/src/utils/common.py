@@ -87,6 +87,18 @@ def resolve(path: str | Path) -> Path:
     return PROJECT_ROOT / p
 
 
+def under(root: str | Path, relative: str | Path) -> Path:
+    """Join a path read from a manifest to its root, whatever separator it was written with.
+
+    The manifests record paths relative to the image root. A path written on Windows
+    carries backslashes, which are ordinary filename characters on Linux, so the file is
+    then looked for under a name that cannot exist. The manifests are now written with
+    forward slashes, and this keeps an older copy of one working on either platform.
+    """
+    parts = str(relative).replace("\\", "/").split("/")
+    return Path(root).joinpath(*parts)
+
+
 def ensure_dir(path: str | Path) -> Path:
     """Create a directory (and its parents) and return its absolute path."""
     p = resolve(path)

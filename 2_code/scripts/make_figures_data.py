@@ -18,7 +18,7 @@ from PIL import Image
 
 from src.data.dataset import OilPalmDataset
 from src.data.transforms import build_transforms
-from src.utils.common import ensure_dir, get_logger, load_config, resolve, set_seed
+from src.utils.common import ensure_dir, get_logger, load_config, resolve, set_seed, under
 from src.utils.plotting import AMBER, BLUE, CLASS_LABELS, apply_report_style, hide_axes
 
 LOGGER = get_logger(__name__)
@@ -49,7 +49,7 @@ def figure_examples(cfg: dict, out_dir: Path, n: int = 4, seed: int = 0) -> None
         sample = manifest[manifest.label == label].sample(n, random_state=seed)
         for col, (_, item) in enumerate(sample.iterrows()):
             ax = axes[row, col]
-            ax.imshow(Image.open(raw_root / item.path))
+            ax.imshow(Image.open(under(raw_root, item.path)))
             ax.set_title(f"{item.year} · annotator score {item.score:g}", fontsize=8, pad=4)
             hide_axes(ax)
         axes[row, 0].set_ylabel(CLASS_LABELS[label], fontsize=10)

@@ -38,7 +38,7 @@ from src.evaluation.inference import (
     load_rgb, load_trained_model, match_channel_moments, predict_proba,
 )
 from src.train.metrics import compute_metrics, roc_auc
-from src.utils.common import ensure_dir, get_logger, load_config, resolve, save_json
+from src.utils.common import ensure_dir, get_logger, load_config, resolve, save_json, under
 from src.utils.plotting import apply_report_style
 
 LOGGER = get_logger(__name__)
@@ -54,7 +54,7 @@ def source_channel_moments(cfg: dict, n: int, seed: int) -> tuple[np.ndarray, np
     manifest = pd.read_csv(resolve(cfg["data"]["manifest"]))
     train = manifest[manifest.split == "train"].sample(n, random_state=seed)
     root = resolve(cfg["data"]["raw_root"])
-    stack = np.stack([load_rgb(root / p) for p in train.path]).astype(np.float32)
+    stack = np.stack([load_rgb(under(root, p)) for p in train.path]).astype(np.float32)
     return stack.mean(axis=(0, 1, 2)), stack.std(axis=(0, 1, 2))
 
 

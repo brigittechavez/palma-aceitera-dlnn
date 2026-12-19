@@ -11,7 +11,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision.io import decode_image
 
-from src.utils.common import load_config, resolve
+from src.utils.common import load_config, resolve, under
 
 
 class OilPalmDataset(Dataset):
@@ -54,7 +54,7 @@ class OilPalmDataset(Dataset):
         return len(self.frame)
 
     def __getitem__(self, index: int) -> tuple[torch.Tensor, int]:
-        path = self.raw_root / self.paths[index]
+        path = under(self.raw_root, self.paths[index])
         try:
             image = decode_image(str(path), mode="RGB")
         except Exception:  # pragma: no cover - fallback for uncommon JPEG variants
