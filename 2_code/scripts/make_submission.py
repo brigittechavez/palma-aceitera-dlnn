@@ -51,25 +51,27 @@ OVERLEAF_ARCHIVE = "Assignment_VI_Team04_JhonLeiva_StefanyChavez_JeanPerez_Elvis
 #: shape of this name, so it is spelled out once here rather than typed when uploading.
 SUBMISSION_FOLDER = "Team04_JhonLeiva_StefanyChavez_JeanPerez_ElvisCandia"
 
-#: Layout of the submission folder, as (destination, entries). Each destination answers one
-#: of the items the submission instructions list, in the order they list them. An entry is
-#: ``source`` to copy a tree's contents into the destination, or ``source => subfolder`` to
-#: keep it in a subfolder of its own; the import paths of the package depend on the latter.
+#: Layout of the submission folder. It mirrors the repository rather than inventing a
+#: shape of its own, because the service and the demonstration script locate the project
+#: by walking up to ``2_code/configs/config.yaml``: a folder renamed for tidiness is a
+#: folder in which nothing runs. ``00_INDEX.md`` does the navigating instead.
+#: An entry is ``source`` to copy a tree's contents into the destination, or
+#: ``source => subfolder`` to place it in a subfolder of its own.
 SUBMISSION_TREES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("01_source_code", ("2_code/configs => configs", "2_code/src => src",
-                        "2_code/scripts => scripts", "2_code/tests => tests",
-                        "2_code/requirements.txt", "2_code/requirements-lock.txt")),
-    ("02_notebooks", ("3_notebooks",)),
-    ("03_onnx_model", ("5_models/onnx", "5_models/quant")),
-    ("04_api_service", ("4_api", "2_code/requirements.txt",
-                        "6_results/stress => stress_test_logs",
-                        "6_results/logs/api_run.log")),
-    ("05_technical_report", ("7_report/Assignment_VI_DLNN.pdf",
-                             "internal_es/docs/latex_es/Assignment_VI_DLNN_ES.pdf",
-                             "7_report/latex")),
-    ("06_results", ("6_results/logs => run_logs", "6_results/figures => figures",
-                    "1_data/splits => data_split", "7_report/results.md",
-                    "7_report/predictions.md", "7_report/predictions_round2.md")),
+    ("1_data", ("1_data/splits => splits", "1_data/demo_set => demo_set")),
+    ("2_code", ("2_code/configs => configs", "2_code/src => src",
+                "2_code/scripts => scripts", "2_code/tests => tests",
+                "2_code/requirements.txt", "2_code/requirements-lock.txt")),
+    ("3_notebooks", ("3_notebooks",)),
+    ("4_api", ("4_api", "2_code/requirements.txt")),
+    ("5_models", ("5_models/onnx => onnx", "5_models/quant => quant",
+                  "5_models/checkpoints/tuned_best.pt => checkpoints")),
+    ("6_results", ("6_results/logs => logs", "6_results/stress => stress",
+                   "6_results/figures => figures")),
+    ("7_report", ("7_report/Assignment_VI_DLNN.pdf",
+                  "internal_es/docs/latex_es/Assignment_VI_DLNN_ES.pdf",
+                  "7_report/latex => latex", "7_report/results.md",
+                  "7_report/predictions.md", "7_report/predictions_round2.md")),
 )
 
 #: Index written at the root of the submission folder, so a reader opening the Drive folder
@@ -86,26 +88,46 @@ Elvis Candia Ochoa.
 Task 1 (compulsory end-to-end capstone) and Task 2 (post-training quantization and model
 compression analysis).
 
+Source code: https://github.com/brigittechavez/palma-aceitera-dlnn
+Training notebook on Colab: https://colab.research.google.com/github/brigittechavez/palma-aceitera-dlnn/blob/main/3_notebooks/oil_palm_detection.ipynb
+
+## Where each item is
+
 | Deliverable | Where it is |
 |---|---|
-| Modular source code | `01_source_code/` --- `src/` library, `scripts/` entry points, `configs/` (every setting), `tests/` (66 tests) |
-| Notebooks | `02_notebooks/` --- `oil_palm_detection.ipynb` (training, runs on a Colab GPU) and `results_report.ipynb` (executed; every table and figure of the report) |
-| Notebook PDFs | `02_notebooks/*.pdf` |
-| Exported and verified ONNX model | `03_onnx_model/oilpalm_tuned.onnx`, verified in `verify_tuned.json` (max abs logit difference 1.68e-05, 100 % Top-1 agreement) |
-| Quantized models | `03_onnx_model/tuned_int8_static.onnx`, `tuned_int8_dynamic.onnx`, with `quantization_results.json` |
-| FastAPI microservice | `04_api_service/run_api.py` and `README.md`; the service code is `01_source_code/src/api/` |
-| requirements.txt | `04_api_service/requirements.txt` (also `01_source_code/`) |
-| API stress-test logs | `04_api_service/stress_test_logs/` and `api_run.log` --- 20 concurrent clients, four scenarios |
-| Technical report | `05_technical_report/Assignment_VI_DLNN.pdf` (English, submitted) and `Assignment_VI_DLNN_ES.pdf` (Spanish), with the LaTeX sources and figures |
-| Grad-CAM, ONNX parity and benchmark tables | Sections 1.3, 1.2 and 2.2 of the report; figures in `06_results/figures/` |
-| Run logs and metrics | `06_results/` --- one log, one history and one prediction file per training run |
+| Modular source code | `2_code/` --- `src/` library, `scripts/` entry points, `configs/config.yaml` (every setting), `tests/` |
+| Notebooks | `3_notebooks/` --- `oil_palm_detection.ipynb` (training) and `results_report.ipynb` (executed; every table and figure of the report) |
+| Notebook PDFs | `3_notebooks/results_report.pdf` (with its outputs) and `oil_palm_detection.pdf` |
+| Exported and verified ONNX model | `5_models/onnx/oilpalm_tuned.onnx`, verified in `verify_tuned.json`: max abs logit difference 1.68e-05, 100 % Top-1 agreement |
+| Quantized models (Task 2) | `5_models/quant/tuned_int8_static.onnx` and `tuned_int8_dynamic.onnx`, with `quantization_results.json` |
+| FastAPI microservice | `4_api/run_api.py`; the service itself is `2_code/src/api/` |
+| requirements.txt | `4_api/requirements.txt` and `2_code/requirements.txt` (the same file) |
+| API stress-test logs | `6_results/stress/` and `6_results/logs/api_run.log` --- 20 concurrent clients, four scenarios |
+| Technical report | `7_report/Assignment_VI_DLNN.pdf` (English, submitted) and `Assignment_VI_DLNN_ES.pdf` (Spanish), sources in `latex/` |
+| Grad-CAM overlays, ONNX parity and benchmark tables | Sections 1.3, 1.2 and 2.2 of the report; figures in `6_results/figures/` |
+| Output tables with actual values | `7_report/results.md`, every value naming the file it came from |
+| Predictions registered before execution | `7_report/predictions.md` and `predictions_round2.md` |
+| Run logs and metrics | `6_results/logs/` --- one log, one history and one prediction file per training run |
 
-Repository: https://github.com/brigittechavez/palma-aceitera-dlnn
+## Running it
 
-The service runs from a clone of the repository above, which has the layout its imports
-expect: `python 4_api/run_api.py`, then POST an image to `/predict`; `GET /health` reports
-the loaded model. `04_api_service/` here holds the launcher, its documentation and the
-measurements of the load test.
+This folder is laid out exactly like the repository, so it runs as it stands:
+
+```
+pip install -r 2_code/requirements.txt
+python 4_api/run_api.py                                    # the service, on port 8000
+python -m scripts.demo_predict --dir ../1_data/demo_set    # from 2_code/, 15 sample tiles
+pytest tests/                                              # from 2_code/
+```
+
+`5_models/checkpoints/tuned_best.pt` is the PyTorch checkpoint the service loads to compute
+Grad-CAM; inference itself runs on the ONNX model. The remaining fourteen checkpoints of the
+seed study are not included here: they are 326 MB and nothing in the report needs them.
+
+`oil_palm_detection.ipynb` is stored without outputs. It trains on a Colab GPU, and the runs
+behind this report were executed with `scripts/` on a local RTX 4050; their output is in
+`6_results/logs/` and every result they produced is in `3_notebooks/results_report.ipynb`
+and its PDF.
 """
 
 #: Figures are rendered into 6_results/figures and must reach the report unchanged. The
@@ -133,7 +155,7 @@ def _keep(path: Path, allow_checkpoints: bool) -> bool:
     if path.name.startswith("_"):   # scratch console captures, as in .gitignore
         return False
     if path.suffix == ".pt":
-        return allow_checkpoints
+        return allow_checkpoints or path.name == "tuned_best.pt"
     return path.suffix not in EXCLUDED_SUFFIXES
 
 
@@ -188,6 +210,39 @@ def build_latex_archive(out: Path) -> int:
     return written
 
 
+#: File types whose text is read by a human or a tool and may carry an absolute path.
+SCRUBBED_SUFFIXES = (".log", ".json", ".ipynb", ".md", ".csv", ".txt", ".yaml")
+
+
+def scrub(text: str) -> str:
+    """Replace the absolute paths of the machine that produced the artifacts.
+
+    Run logs and the stored notebook outputs record where they were written, which puts a
+    developer's home directory into files handed to other people. The path says nothing
+    the relative one does not, so it is replaced rather than left in.
+    """
+    home = Path.home()
+    for base, label in ((resolve("."), "<project>"), (home, "<home>")):
+        for form in (str(base), str(base).replace("\\", "/"), str(base).replace("\\", "\\\\")):
+            text = text.replace(form, label if "/" not in form else label)
+    return text
+
+
+def copy_scrubbed(path: Path, destination: Path) -> None:
+    """Copy a file, rewriting absolute paths out of the text ones."""
+    if path.suffix.lower() in SCRUBBED_SUFFIXES:
+        try:
+            original = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            shutil.copy2(path, destination)
+            return
+        cleaned = scrub(original)
+        if cleaned != original:
+            destination.write_text(cleaned, encoding="utf-8")
+            return
+    shutil.copy2(path, destination)
+
+
 def build_submission_folder(out: Path) -> int:
     """Lay out the folder handed in on the shared Drive and return the files written.
 
@@ -220,7 +275,7 @@ def build_submission_folder(out: Path) -> int:
                 if copy_to.exists():
                     continue
                 copy_to.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(path, copy_to)
+                copy_scrubbed(path, copy_to)
                 written += 1
     return written
 

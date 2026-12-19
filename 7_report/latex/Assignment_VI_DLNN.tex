@@ -33,7 +33,8 @@
 \usepackage{siunitx}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage[hidelinks]{hyperref}
-\usepackage{url}
+% xurl lets a long URL break at any character; the Colab links do not fit a line.
+\usepackage{xurl}
 
 \definecolor{unmsmred}{RGB}{150,20,30}
 \definecolor{codegray}{RGB}{245,245,245}
@@ -145,7 +146,11 @@ seed 42, including the places where that seed is the unlucky one.
 \textbf{Reproducibility.}
 \begin{itemize}[nosep]
   \item GitHub repository: \url{https://github.com/brigittechavez/palma-aceitera-dlnn}
-  \item Training notebook: \texttt{3\_notebooks/oil\_palm\_detection.ipynb}, which opens in Google Colab directly from the repository above
+  \item Training notebook (Task 1 and Task 2), in Google Colab:\\
+        \url{https://colab.research.google.com/github/brigittechavez/palma-aceitera-dlnn/blob/main/3_notebooks/oil_palm_detection.ipynb}
+  \item Results notebook, which rebuilds every table and figure of this report from the
+        stored artefacts:\\
+        \url{https://colab.research.google.com/github/brigittechavez/palma-aceitera-dlnn/blob/main/3_notebooks/results_report.ipynb}
 \end{itemize}
 
 \textbf{A note on scikit-learn.} The Windows Application Control policy of the laboratory
@@ -1545,7 +1550,7 @@ async with STATE["semaphore"]:
 \section{Verification}
 \label{sec:verification}
 
-The project includes 37 automated tests, all passing, covering the parts where an
+The project includes 66 automated tests, all passing, covering the parts where an
 error would go unnoticed.
 
 \begin{table}[htbp]\centering
@@ -1563,6 +1568,8 @@ Grad-CAM (7 tests) & Controlled experiment: a CNN trained with the evidence in a
 occupying 1/16 of the area; the map concentrates more than 4$\times$ that fraction there \\
 API preprocessing (8 tests) & Numerical match with the evaluation pipeline; softmax stability;
 greyscale and RGBA handling \\
+Written deliverables (29 tests) & Both language versions of the report declare the same
+cross-references and figures; the report, the README and the notebooks keep one register \\
 \bottomrule
 \end{tabular}
 \end{table}
