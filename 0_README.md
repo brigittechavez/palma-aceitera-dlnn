@@ -125,7 +125,7 @@ almost entirely in label noise rather than in the classifier.
 
 **Deployment.** The ONNX export matches PyTorch to 1.68e-05 maximum absolute
 logit difference with 100 % Top-1 agreement, and runs 3.07x faster on the CPU at
-batch 1 (17.04 ms against 52.34 ms) and 2.10x faster at batch 16.
+batch 1 (17.03 ms against 52.34 ms) and 2.10x faster at batch 16.
 
 **Service.** Under 20 concurrent clients, `/health` answers in 4.14 ms when
 inference is offloaded to a worker thread and in 244.24 ms when the same work

@@ -129,7 +129,7 @@ ruido de las etiquetas, no en el clasificador.
 
 **Despliegue.** La exportación a ONNX coincide con PyTorch hasta una diferencia
 absoluta máxima de 1,68e-05 en los logits, con 100 % de coincidencia en Top-1, y
-corre 3,07 veces más rápido en CPU con lote 1 (17,04 ms frente a 52,34 ms) y
+corre 3,07 veces más rápido en CPU con lote 1 (17,03 ms frente a 52,34 ms) y
 2,10 veces más rápido con lote 16.
 
 **Servicio.** Con 20 clientes concurrentes, `/health` responde en 4,14 ms cuando
